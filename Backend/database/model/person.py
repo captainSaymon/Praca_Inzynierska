@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Integer, Text, Date, Float
+from sqlalchemy import Column, Integer, Text, Date, Float
 from ..connect.connect import Base
 
 class PersonModel(Base):
@@ -6,7 +6,6 @@ class PersonModel(Base):
     __table_args__ = {"schema": "moviecheckdatabase"}
 
     id = Column(Integer, primary_key=True, index=True)
-    adult = Column(Boolean, nullable=False, default=False)
     biography = Column(Text, nullable=True)
     birthday = Column(Date, nullable=True)
     deathday = Column(Date, nullable=True)

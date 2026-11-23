@@ -1,4 +1,3 @@
-
 CREATE SCHEMA IF NOT EXISTS MovieCheckDataBase;
 
 
@@ -21,26 +20,23 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.movie (
 	adult BOOLEAN NOT NULL,
 	backdrop_path TEXT,
 	budget BIGINT,
-	genres TEXT[],
 	homepage TEXT,
 	origin_country TEXT[],
 	original_title VARCHAR(255),
 	overview TEXT,
+	popularity FLOAT,
 	poster_path TEXT,
-	production_companies JSONB,
 	release_date DATE,
 	revenue BIGINT,
 	runtime INT,
 	status VARCHAR(50),
 	title VARCHAR(255) NOT NULL,
 	vote_average REAL,
-	vote_count INT,
-	cast_data JSONB
+	vote_count INT
 );
 
 CREATE TABLE IF NOT EXISTS MovieCheckDataBase.person (
     id INT PRIMARY KEY,
-    adult BOOLEAN NOT NULL DEFAULT FALSE,
     biography TEXT,
     birthday DATE,
     deathday DATE,
@@ -51,6 +47,57 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.person (
 	popularity FLOAT,
     profile_path TEXT
 );
+
+CREATE TABLE IF NOT EXISTS MovieCheckDataBase.genre (
+    id INT PRIMARY KEY,
+	name TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS MovieCheckDataBase.production (
+    id INT PRIMARY KEY,
+	name TEXT NOT NULL,
+	logo_path TEXT
+);
+
+CREATE TABLE IF NOT EXISTS MovieCheckDataBase.cast (
+	id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_person INT NOT NULL,
+	id_movie INT NOT NULL,
+	job TEXT,
+	name TEXT NOT NULL,
+	character TEXT,
+	department TEXT,
+	credit_order INT,
+
+	CONSTRAINT foreign_key_id_person FOREIGN KEY (id_person) REFERENCES MovieCheckDataBase.person(id) ON DELETE CASCADE,
+	CONSTRAINT foreign_key_id_movie FOREIGN KEY (id_movie) REFERENCES MovieCheckDataBase.movie(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS MovieCheckDataBase.moviegenres (
+    id_genre INT NOT NULL,
+	id_movie INT NOT NULL,
+
+	PRIMARY KEY (id_genre, id_movie),
+
+	CONSTRAINT foreign_key_id_genre FOREIGN KEY (id_genre) REFERENCES MovieCheckDataBase.genre(id) ON DELETE CASCADE,
+	CONSTRAINT foreign_key_id_movie FOREIGN KEY (id_movie) REFERENCES MovieCheckDataBase.movie(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS MovieCheckDataBase.movieproduction (
+    id_production INT NOT NULL,
+	id_movie INT NOT NULL,
+
+	PRIMARY KEY (id_production, id_movie),
+
+	CONSTRAINT foreign_key_id_production FOREIGN KEY (id_production) REFERENCES MovieCheckDataBase.production(id) ON DELETE CASCADE,
+	CONSTRAINT foreign_key_id_movie FOREIGN KEY (id_movie) REFERENCES MovieCheckDataBase.movie(id) ON DELETE CASCADE
+);
+
+
+
+
+
+
 
 CREATE TABLE IF NOT EXISTS MovieCheckDataBase.users (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -107,7 +154,11 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.review (
 );
 
 
+
 CREATE INDEX idx_rating_movie ON MovieCheckDataBase.rating(id_movie);
 CREATE INDEX idx_review_movie ON MovieCheckDataBase.review(id_movie);
 CREATE INDEX idx_favorite_movie ON MovieCheckDataBase.favorite(id_movie);
-CREATE INDEX idx_towatch_movie ON MovieCheckDataBase.towatch(id_movie);
+CREATE INDEX idx_watchlist_movie ON MovieCheckDataBase.watchlist(id_movie);
+CREATE INDEX idx_moviegenres_movie ON MovieCheckDataBase.moviegenres(id_movie);
+CREATE INDEX idx_movieproduction_movie ON MovieCheckDataBase.movieproduction(id_movie);
+CREATE INDEX idx_cast_movie ON MovieCheckDataBase.cast(id_movie);

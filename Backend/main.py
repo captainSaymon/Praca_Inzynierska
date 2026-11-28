@@ -5,6 +5,7 @@ from fastapi import FastAPI, Depends, BackgroundTasks, Query, status
 
 from database.connect.connect import Base, engine, get_db
 from functions.download.dataID import download_clean_data_id
+from functions.download.genreData import download_genre_data_id
 from functions.basic import current_date
 from functions.download.dataDetails import get_data
 from functions.pages.data import movie_pages, movie_page_data, person_page_data
@@ -12,7 +13,7 @@ from functions.search.data import search_data
 from functions.user.movie.action.rating import search_rating, search_all_rating, create_rating
 from functions.user.user import register, login, edit, delete
 from functions.user.movie.action.review import create_review, search_all_review, search_review, edit_review, delete_review
-from config import url_movie_ids, url_person_ids, api_key, url_movie_details, url_person_details
+from config import url_movie_ids, url_person_ids, api_key, url_movie_details, url_person_details, url_genre_ids
 from schema.search import SearchSchema
 from schema.rating import RatingResponseDetailsSchema, RatingCreateDetailsSchema, RatingAllResponseDetailsSchema
 from schema.user import UserRegisterDetailsSchema, UsersResponseDetailsSchema, UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema
@@ -51,6 +52,12 @@ async def get_array_person_id(popularity: int | None = 1, start: bool | None = T
     print(f"[PARAMS] (start: {start}) (popularity: {popularity})")
 
     await download_clean_data_id(url_person, db, start, popularity)
+    return {"message": "Rozpoczęto pobieranie"}
+
+
+@app.get("/create/genre/id")
+async def get_array_genre_id(db: Session = Depends(get_db)):
+    await download_genre_data_id(db, url_genre_ids, key=api_key)
     return {"message": "Rozpoczęto pobieranie"}
 
 

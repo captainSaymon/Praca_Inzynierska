@@ -7,11 +7,6 @@ class GenreItem(BaseModel):
     id: int
     name: str
 
-class ProductionItem(BaseModel):
-    id: int
-    logo_path: Optional[str] = None
-    name: str
-
 class CastMemberItem(BaseModel):
     id: int
     name: str
@@ -22,6 +17,9 @@ class CastMemberItem(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True)
 
+class CreditsSchema(BaseModel):
+    cast: List[CastMemberItem] = []
+    crew: List[CastMemberItem] = []
     
 # Dane o filmach
 class MovieDetailsSchema(BaseModel):
@@ -36,7 +34,6 @@ class MovieDetailsSchema(BaseModel):
     overview: Optional[str] = None
     popularity: float = None
     poster_path: Optional[str] = None
-    production_companies: List[ProductionItem] = Field(default_factory=list)
     release_date: Optional[date] = None
     revenue: Optional[int] = None
     runtime: Optional[int] = None

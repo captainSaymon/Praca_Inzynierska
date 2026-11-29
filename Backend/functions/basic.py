@@ -1,7 +1,7 @@
 import requests
 
 from datetime import datetime
-from sqlalchemy import func, select
+from sqlalchemy import func, select, inspect
 from sqlalchemy.exc import DataError
 
 
@@ -37,10 +37,17 @@ def get_max_id(db, table):
 
 # Sprawdzanie czy istnieje w bazie
 async def check_existing(db, table, data):
-    existing_element = await search_id(data.get('id'), db, table)
+    if hasattr(table, "id") and data.get("id") is not None:
+        existing_element = await search_id(data.get("id"), db, table)
+        return bool(existing_element)
 
-    if existing_element:
-        return True
+    pk_columns = [col.key for col in inspect(table).primary_key]
+    
+    if pk_columns and all(data.get(col) is not None for col in pk_columns):
+        filters = {col: data[col] for col in pk_columns}
+        existing_element = db.query(table).filter_by(**filters).first()
+        return bool(existing_element)
+
     return False
 
 

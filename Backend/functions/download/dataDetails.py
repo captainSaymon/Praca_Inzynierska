@@ -7,13 +7,17 @@ from schema.movie import MovieDetailsSchema
 from database.model.movie import MovieModel
 from database.model.person import PersonModel
 from database.model.model import ArrayMovie, ArrayPerson
+from database.model.cast import CastModel
+from database.model.movie_genres import MovieGenresModel
+from database.model.movie_production import MovieProductionModel
+from database.model.production import ProductionModel
 
 
 
 
 # pobieranie danych o filmach
 async def get_data(db, start: bool, api_key, url):
-    number_limits: int = 40
+    number_limits: int = 30
     limits = httpx.Limits(max_keepalive_connections=number_limits, max_connections=100)
 
     async with httpx.AsyncClient(limits=limits, timeout=10.0) as client:
@@ -30,7 +34,7 @@ async def get_data(db, start: bool, api_key, url):
             table_id = ArrayMovie
             table_data = MovieModel
             action = 'movie'
-            params["append_to_response"] = "cast"
+            params["append_to_response"] = "credits"
 
         else:
             return {"[ERROR]": "zla nazwa"}
@@ -67,7 +71,10 @@ async def get_data(db, start: bool, api_key, url):
                         movie_data = convert_to_schema_movie(result)
                         await clean_person_form_list(movie_data, db)
                         await save_data(table_data, movie_data, db)
-                    
+                        await save_genre_data(movie_data.genres, movie_data.id, db)
+                        await save_and_create_production_data(movie_data.production, movie_data.id, db)
+                        await save_cast_data(movie_data.cast, movie_data.id, db)
+                        
                     elif action == 'person':
                         person_data = convert_to_schema_person(result)
                         await save_data(table_data, person_data, db)
@@ -83,32 +90,43 @@ async def get_data(db, start: bool, api_key, url):
 
 
 # Wysłanie zapytania z kluczem API async
-async def send_async_request_with_key(client: httpx.AsyncClient, url, semaphore: asyncio.Semaphore, params):
+async def send_async_request_with_key(client: httpx.AsyncClient, url: str, semaphore: asyncio.Semaphore, params: dict, max_retries: int = 3):
     async with semaphore:
-        try:
-            params = params
-            response = await client.get(url, timeout=100, params=params)
+        for attempt in range(max_retries):
+            try:
+                response = await client.get(url, params=params)
 
-            if response.status_code == 200:
-                # kodowanie na polskie znaki
-                response.encoding = 'utf-8'
-                return response
-            
-            else:
+                if response.status_code == 200:
+                    response.encoding = "utf-8"
+                    return response
+
+                if response.status_code == 429:
+                    retry_after = float(response.headers.get("Retry-After", 1.5))
+                    await asyncio.sleep(retry_after)
+                    continue
+
+                if response.status_code in (500, 502, 503, 504):
+                    await asyncio.sleep(0.5 * (attempt + 1))
+                    continue
+
+                print(f"[HTTP {response.status_code}] dla {url}")
                 return None
-            
-        except Exception as e:
-            print(f"Błąd dla ID {url}: {e}")
-            return None
+
+            except httpx.RequestError as e:
+                print(f"[WEB ERROR] próba {attempt + 1}/{max_retries} dla {url}: {e}")
+                await asyncio.sleep(0.5 * (attempt + 1))
+
+            except Exception as e:
+                print(f"[ERROR] dla {url}: {e}")
+                return None
+
+        print(f"[LIMIT] Brak poprawnej odpowiedzi dla {url}")
+        return None
 
 
 # zmniejeszenie ilości aktorów/twórców kierujac sie popularnoscia
 async def clean_person_form_list(data: MovieDetailsSchema, db):
-    cast = data.cast.cast
-    crew = data.cast.crew
-
-    data.cast.cast = await clean_array_by_id(cast, db, ArrayPerson)
-    data.cast.crew = await clean_array_by_id(crew, db, ArrayPerson)
+    data.cast = await clean_array_by_id(data.cast, db, ArrayPerson)
 
 
 # czszczenie listy po id z dostepnej tablicy
@@ -137,9 +155,46 @@ def convert_to_schema_person(data):
 # zapis danych do bazy
 async def save_data(table, data, db):
     kwargs = (data.model_dump() if hasattr(data, "model_dump") else data.dict())
-
-    if "cast" in kwargs:
-        kwargs["cast_data"] = kwargs.pop("cast")
+    for key in ("cast", "genres", "production"):
+        kwargs.pop(key, None)
 
     await save_data_to_database(db, table, kwargs)
 
+
+async def save_cast_data(cast, id, db):
+    for person in cast:
+        row_data = {
+            "id_person": person.id,
+            "id_movie": id,
+            "character": person.character,
+            "department": person.known_for_department,
+            "credit_order": person.order,
+        }
+
+        await save_data_to_database(db, CastModel, row_data)
+
+
+async def save_genre_data(genres, id, db):
+    for genre in genres:
+        row_data = {
+            "id_genre": genre.id,
+            "id_movie": id,
+        }
+
+        await save_data_to_database(db, MovieGenresModel, row_data)
+
+
+async def save_and_create_production_data(production, id, db):
+    movie_production = {
+        "id_production": production.id,
+        "id_movie": id,
+    }
+
+    await save_data_to_database(db, MovieProductionModel, movie_production)
+
+    add_production = {
+        "id": production.id,
+        "name": production.name,
+    }
+
+    await save_data_to_database(db, ProductionModel, add_production)

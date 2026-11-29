@@ -1,8 +1,8 @@
 from sqlalchemy import Column, Integer, Text, ForeignKey
-from ..connect.connect import Base
+from ...connect.connect import Base
 
-from database.model.movie import MovieModel
-from database.model.person import PersonModel
+from database.model.movie.movie import MovieModel
+from database.model.movie.person import PersonModel
 
 class CastModel(Base):
     __tablename__ = "cast"

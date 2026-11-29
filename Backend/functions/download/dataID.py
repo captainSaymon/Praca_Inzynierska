@@ -1,7 +1,7 @@
 import json
 import gzip
 
-from database.model.model import ArrayMovie, ArrayPerson
+from database.model.movie.model import ArrayMovie, ArrayPerson
 from functions.tools.cleaningID import CleanerID
 from functions.basic import save_data_to_database, send_request, get_max_id
 

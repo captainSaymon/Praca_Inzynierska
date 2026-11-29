@@ -1,5 +1,5 @@
-from database.model.user_lists import BaseListModel
-from ..connect.connect import Base
+from database.model.user.user_lists import BaseListModel
+from ...connect.connect import Base
 
 
 class FavoriteModel(BaseListModel, Base):

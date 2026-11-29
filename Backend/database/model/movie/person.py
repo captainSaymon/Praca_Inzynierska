@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, Text, Date, Float
-from ..connect.connect import Base
+from ...connect.connect import Base
 
 class PersonModel(Base):
     __tablename__ = "person"

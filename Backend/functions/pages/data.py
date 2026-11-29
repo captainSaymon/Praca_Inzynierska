@@ -1,5 +1,5 @@
-from database.model.movie import MovieModel
-from database.model.person import PersonModel
+from database.model.movie.movie import MovieModel
+from database.model.movie.person import PersonModel
 
 from sqlalchemy import select, func, or_
 from sqlalchemy import extract

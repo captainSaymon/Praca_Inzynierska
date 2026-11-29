@@ -1,7 +1,7 @@
 import asyncio
 import json
 
-from database.model.genre import GenreModel
+from database.model.movie.genre import GenreModel
 from functions.basic import send_request_with_key, save_data_to_database
 
 

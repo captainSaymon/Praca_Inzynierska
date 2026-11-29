@@ -1,6 +1,6 @@
 from sqlalchemy import Boolean, Column, Float, Integer, String, Text, Date
 from sqlalchemy.dialects.postgresql import ARRAY
-from ..connect.connect import Base
+from ...connect.connect import Base
 
 class MovieModel(Base):
   __tablename__ = "movie"

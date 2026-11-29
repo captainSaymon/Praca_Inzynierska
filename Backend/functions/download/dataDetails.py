@@ -2,15 +2,15 @@ import asyncio
 import httpx
 
 from functions.basic import get_max_id, search_id, read_element, save_data_to_database
-from schema.person import PersonDetailsSchema
-from schema.movie import MovieDetailsSchema
-from database.model.movie import MovieModel
-from database.model.person import PersonModel
-from database.model.model import ArrayMovie, ArrayPerson
-from database.model.cast import CastModel
-from database.model.movie_genres import MovieGenresModel
-from database.model.movie_production import MovieProductionModel
-from database.model.production import ProductionModel
+from schema.movie.person import PersonDetailsSchema
+from schema.movie.movie import MovieDetailsSchema
+from database.model.movie.movie import MovieModel
+from database.model.movie.person import PersonModel
+from database.model.movie.model import ArrayMovie, ArrayPerson
+from database.model.movie.cast import CastModel
+from database.model.movie.movie_genres import MovieGenresModel
+from database.model.movie.movie_production import MovieProductionModel
+from database.model.movie.production import ProductionModel
 
 
 

@@ -14,10 +14,10 @@ from functions.user.movie.action.rating import search_rating, search_all_rating,
 from functions.user.user import register, login, edit, delete
 from functions.user.movie.action.review import create_review, search_all_review, search_review, edit_review, delete_review
 from config import url_movie_ids, url_person_ids, api_key, url_movie_details, url_person_details, url_genre_ids
-from schema.search import SearchSchema
-from schema.rating import RatingResponseDetailsSchema, RatingCreateDetailsSchema, RatingAllResponseDetailsSchema
-from schema.user import UserRegisterDetailsSchema, UsersResponseDetailsSchema, UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema
-from schema.review import ReviewResponseDetailsSchema, ReviewAllResponseDetailsSchema, ReviewCreateDetailsSchema, ReviewEditDetailsSchema
+from schema.user.search import SearchSchema
+from schema.movie.rating import RatingResponseDetailsSchema, RatingCreateDetailsSchema, RatingAllResponseDetailsSchema
+from schema.user.user import UserRegisterDetailsSchema, UsersResponseDetailsSchema, UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema
+from schema.user.review import ReviewResponseDetailsSchema, ReviewAllResponseDetailsSchema, ReviewCreateDetailsSchema, ReviewEditDetailsSchema
 from functions.security.token import get_id_from_token
 from functions.user.movie.lists.watchlist import Watchlist
 from functions.user.movie.lists.favorite import Favorite

@@ -28,6 +28,7 @@ class MovieDetailsSchema(BaseModel):
     original_title: Optional[str] = None
     overview: Optional[str] = None
     popularity: float
+    poster_path: Optional[str] = None
     release_date: Optional[date] = None
     revenue: Optional[int] = None
     runtime: Optional[int] = None

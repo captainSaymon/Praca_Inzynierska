@@ -63,7 +63,6 @@ async def save_data_to_database(db, table, data):
 
         db.add(new_element)
         db.commit()
-        db.refresh(new_element)
         return True
     
     except DataError as e:

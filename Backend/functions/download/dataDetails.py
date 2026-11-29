@@ -11,12 +11,13 @@ from database.model.movie.cast import CastModel
 from database.model.movie.movie_genres import MovieGenresModel
 from database.model.movie.movie_production import MovieProductionModel
 from database.model.movie.production import ProductionModel
+from database.model.movie.image import ImageModel
 
 
 
 
 # pobieranie danych o filmach
-async def get_data(db, start: bool, api_key, url):
+async def get_data(db, start: bool, api_key, url, url_download_image):
     number_limits: int = 30
     limits = httpx.Limits(max_keepalive_connections=number_limits, max_connections=100)
 
@@ -56,7 +57,7 @@ async def get_data(db, start: bool, api_key, url):
 
             url_data = url.format(ID=id)
 
-            task = asyncio.create_task(send_async_request_with_key(client, url_data, semaphore, params))
+            task = asyncio.create_task(send_async_request(client, url_data, semaphore, params))
             tasks.append((id, task))
 
 
@@ -74,11 +75,13 @@ async def get_data(db, start: bool, api_key, url):
                         await save_genre_data(movie_data.genres, movie_data.id, db)
                         await save_and_create_production_data(movie_data.production, movie_data.id, db)
                         await save_cast_data(movie_data.cast, movie_data.id, db)
+                        await save_image(movie_data.poster_path, movie_data.id, db, url_download_image, type_data=action, client=client, semaphore=semaphore)
                         
                     elif action == 'person':
                         person_data = convert_to_schema_person(result)
                         await save_data(table_data, person_data, db)
-                    
+                        await save_image(person_data.profile_path, person_data.id, db, url_download_image, type_data=action, client=client, semaphore=semaphore)
+
                     else:
                         print({'ERROR': 'Nie ma danych do wyszukania'})
                 else:
@@ -90,11 +93,14 @@ async def get_data(db, start: bool, api_key, url):
 
 
 # Wysłanie zapytania z kluczem API async
-async def send_async_request_with_key(client: httpx.AsyncClient, url: str, semaphore: asyncio.Semaphore, params: dict, max_retries: int = 3):
+async def send_async_request(client: httpx.AsyncClient, url: str, semaphore: asyncio.Semaphore, params: dict, max_retries: int = 3):
     async with semaphore:
         for attempt in range(max_retries):
             try:
-                response = await client.get(url, params=params)
+                if params:
+                    response = await client.get(url, params=params)
+                else:
+                    response = await client.get(url)
 
                 if response.status_code == 200:
                     response.encoding = "utf-8"
@@ -155,7 +161,7 @@ def convert_to_schema_person(data):
 # zapis danych do bazy
 async def save_data(table, data, db):
     kwargs = (data.model_dump() if hasattr(data, "model_dump") else data.dict())
-    for key in ("cast", "genres", "production"):
+    for key in ("cast", "genres", "production", "poster_path", "profile_path"):
         kwargs.pop(key, None)
 
     await save_data_to_database(db, table, kwargs)
@@ -185,6 +191,13 @@ async def save_genre_data(genres, id, db):
 
 
 async def save_and_create_production_data(production, id, db):
+    add_production = {
+        "id": production.id,
+        "name": production.name,
+    }
+
+    await save_data_to_database(db, ProductionModel, add_production)
+    
     movie_production = {
         "id_production": production.id,
         "id_movie": id,
@@ -192,9 +205,29 @@ async def save_and_create_production_data(production, id, db):
 
     await save_data_to_database(db, MovieProductionModel, movie_production)
 
-    add_production = {
-        "id": production.id,
-        "name": production.name,
+
+async def save_image(path: str | None, id: int, db, base_url: str, type_data: str, client: httpx.AsyncClient | None = None, semaphore: asyncio.Semaphore | None = None):
+    if not path:
+        return
+
+    image_url = f"{base_url}{path}"
+
+    if client is not None and semaphore is not None:
+        response = await send_async_request(client, image_url, semaphore, params=None)
+    else:
+        async with httpx.AsyncClient(timeout=10.0) as temp_client:
+            temp_semaphore = asyncio.Semaphore(1)
+            response = await send_async_request(temp_client, image_url, temp_semaphore, params=None)
+
+    if not response or response.status_code != 200:
+        print(f"[WARNING] Nie pobrano obrazu ({type_data} {id}): {image_url}")
+        return
+
+    row_data = {
+        "id": id,
+        "type_data": type_data,
+        "image_data": response.content,
     }
 
-    await save_data_to_database(db, ProductionModel, add_production)
+    await save_data_to_database(db, ImageModel, row_data)
+

@@ -18,5 +18,6 @@ url_person_details = 'https://api.themoviedb.org/3/person/{ID}'
 url_movie_ids = 'http://files.tmdb.org/p/exports/movie_ids_{date}.json.gz'
 url_person_ids = 'https://files.tmdb.org/p/exports/person_ids_{date}.json.gz'
 url_genre_ids = 'https://api.themoviedb.org/3/genre/movie/list'
+url_image = 'https://image.tmdb.org/t/p/w500'
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")

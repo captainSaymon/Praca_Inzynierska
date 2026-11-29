@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.movie (
 	origin_country TEXT[],
 	original_title VARCHAR(255),
 	overview TEXT,
-	popularity FLOAT,
+	popularity FLOAT
 	release_date DATE,
 	revenue BIGINT,
 	runtime INT,
@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.movie (
 	title VARCHAR(255) NOT NULL,
 	vote_average REAL,
 	vote_count INT,
-	moviecheck_rate FLOAT
+	moviecheck_sum BIGINT NOT NULL DEFAULT 0,
+	moviecheck_count INT NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS MovieCheckDataBase.person (
@@ -87,6 +88,13 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.movieproduction (
 	CONSTRAINT foreign_key_id_movie FOREIGN KEY (id_movie) REFERENCES MovieCheckDataBase.movie(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS MovieCheckDataBase.images (
+    id INTEGER NOT NULL,
+    type_data VARCHAR(16) NOT NULL CHECK (type_data IN ('movie', 'person')),
+    image_data BYTEA,
+
+    PRIMARY KEY (id, type_data)
+);
 
 
 
@@ -156,3 +164,27 @@ CREATE INDEX idx_watchlist_movie ON MovieCheckDataBase.watchlist(id_movie);
 CREATE INDEX idx_moviegenres_movie ON MovieCheckDataBase.moviegenres(id_movie);
 CREATE INDEX idx_movieproduction_movie ON MovieCheckDataBase.movieproduction(id_movie);
 CREATE INDEX idx_cast_movie ON MovieCheckDataBase.cast(id_movie);
+CREATE INDEX idx_cast_person ON MovieCheckDataBase.cast(id_person);
+CREATE INDEX idx_images ON MovieCheckDataBase.images(type_data);
+
+
+
+/* Trigger do zapisywania danych ocen dal filmow */
+CREATE OR REPLACE FUNCTION MovieCheckDataBase.fn_rating_after_insert()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    UPDATE MovieCheckDataBase.movie
+    SET moviecheck_sum = moviecheck_sum + NEW.rate,
+        moviecheck_count = moviecheck_count + 1
+    WHERE id = NEW.id_movie;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_rating_after_insert
+AFTER INSERT ON MovieCheckDataBase.rating
+FOR EACH ROW
+EXECUTE FUNCTION MovieCheckDataBase.fn_rating_after_insert();

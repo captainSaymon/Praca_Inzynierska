@@ -14,3 +14,4 @@ class PersonDetailsSchema(BaseModel):
     name: str
     place_of_birth: Optional[str] = None
     popularity: float = None
+    profile_path: Optional[str] = None

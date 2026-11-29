@@ -13,7 +13,7 @@ from functions.search.data import search_data
 from functions.user.movie.action.rating import search_rating, search_all_rating, create_rating
 from functions.user.user import register, login, edit, delete
 from functions.user.movie.action.review import create_review, search_all_review, search_review, edit_review, delete_review
-from config import url_movie_ids, url_person_ids, api_key, url_movie_details, url_person_details, url_genre_ids
+from config import url_movie_ids, url_person_ids, api_key, url_movie_details, url_person_details, url_genre_ids, url_image
 from schema.user.search import SearchSchema
 from schema.movie.rating import RatingResponseDetailsSchema, RatingCreateDetailsSchema, RatingAllResponseDetailsSchema
 from schema.user.user import UserRegisterDetailsSchema, UsersResponseDetailsSchema, UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema
@@ -63,14 +63,14 @@ async def get_array_genre_id(db: Session = Depends(get_db)):
 
 @app.get("/save/movie/data")
 def save_movie_data_to_database(background_tasks: BackgroundTasks, db: Session = Depends(get_db), start: bool | None = True):
-    background_tasks.add_task(get_data, db=db, start=start, api_key=api_key, url=url_movie_details)
+    background_tasks.add_task(get_data, db=db, start=start, api_key=api_key, url=url_movie_details, url_download_image=url_image)
     
     return {"message": "Rozpoczęto pobieranie"}
 
 
 @app.get("/save/person/data")
 def save_person_data_to_database(background_tasks: BackgroundTasks, db: Session = Depends(get_db), start: bool | None = True):
-    background_tasks.add_task(get_data, db=db, start=start, api_key=api_key, url=url_person_details)
+    background_tasks.add_task(get_data, db=db, start=start, api_key=api_key, url=url_person_details, url_download_image=url_image)
 
     return {"message": "Rozpoczęto pobieranie"}
 

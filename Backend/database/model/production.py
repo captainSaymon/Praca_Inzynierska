@@ -7,4 +7,3 @@ class ProductionModel(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     name  = Column(Text, nullable=False)
-    logo_path = Column(Text, nullable=True)

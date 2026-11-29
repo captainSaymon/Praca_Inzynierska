@@ -1,5 +1,6 @@
 from database.model.movie.movie import MovieModel
 from database.model.movie.person import PersonModel
+from database.model.movie.cast import CastModel
 
 from sqlalchemy import select, func, or_
 from sqlalchemy import extract
@@ -44,45 +45,33 @@ def movie_page_data(db, id: int):
 
     
 def person_page_data(db, id: int):
-    data = page_data(db, id, PersonModel)
+    person = page_data(db, id, PersonModel)
     known_for_data = person_in_movies(db, id)
-    glossary = {k: v for k, v in data.__dict__.items() if not k.startswith("_")}
-    glossary["known_for"] = known_for_data
+    known_for_movies = []
+
+    for el in known_for_data:
+        movie = saerch_movie_by_id(db, el.id_movie)
+        if not movie:
+            continue
+
+        known_for_movies.append({
+            "character": el.character,
+            "credit_order": el.credit_order,
+            "department": el.department,
+            "title": movie.title,
+            "release_date": movie.release_date,
+        })
+
+    glossary = {k: v for k, v in person.__dict__.items() if not k.startswith("_")}
+    glossary["known_for"] = known_for_movies
     
     return glossary
 
 
-def person_in_movies(db, id):
-    query = select(MovieModel).where(
-        or_(
-            func.jsonb_path_exists(MovieModel.cast_data['cast'], f'$[*].id ? (@ == {id})'),
-            func.jsonb_path_exists(MovieModel.cast_data['crew'], f'$[*].id ? (@ == {id})')
-        )
-    )
+def person_in_movies(db, id: int):
+    result = select(CastModel).where(CastModel.id_person == id)
+    return db.execute(result).scalars().all()
 
-    movies = db.scalars(query).all()
-
-    result = []
-    for movie in movies:
-        cast_list = movie.cast_data.get("cast", [])
-        crew_list = movie.cast_data.get("crew", [])
-        
-        for member in cast_list:
-            if member.get("id") == id:
-                result.append({
-                    "movie_id": movie.id,
-                    "movie_title": getattr(movie, "title", "Brak tytułu"),
-                    "character": member.get("character"),
-                    "backdrop_path": getattr(movie, "backdrop_path", "Brak plakatu")
-                })
-        
-        for member in crew_list:
-            if member.get("id") == id:
-                result.append({
-                    "movie_id": movie.id,
-                    "movie_title": getattr(movie, "title", "Brak tytułu"),
-                    "job": member.get("job"),
-                    "backdrop_path": getattr(movie, "backdrop_path", "Brak plakatu")
-                })
-                
-    return result
+def saerch_movie_by_id(db, id: int):
+    result = select(MovieModel).where(MovieModel.id == id)
+    return db.execute(result).scalars().first()

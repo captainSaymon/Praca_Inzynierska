@@ -18,21 +18,19 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.arrayperson (
 CREATE TABLE IF NOT EXISTS MovieCheckDataBase.movie (
 	id INT PRIMARY KEY,
 	adult BOOLEAN NOT NULL,
-	backdrop_path TEXT,
 	budget BIGINT,
-	homepage TEXT,
 	origin_country TEXT[],
 	original_title VARCHAR(255),
 	overview TEXT,
 	popularity FLOAT,
-	poster_path TEXT,
 	release_date DATE,
 	revenue BIGINT,
 	runtime INT,
 	status VARCHAR(50),
 	title VARCHAR(255) NOT NULL,
 	vote_average REAL,
-	vote_count INT
+	vote_count INT,
+	moviecheck_rate FLOAT
 );
 
 CREATE TABLE IF NOT EXISTS MovieCheckDataBase.person (
@@ -44,8 +42,7 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.person (
     known_for_department TEXT,
     name TEXT NOT NULL,
     place_of_birth TEXT,
-	popularity FLOAT,
-    profile_path TEXT
+	popularity FLOAT
 );
 
 CREATE TABLE IF NOT EXISTS MovieCheckDataBase.genre (
@@ -55,16 +52,13 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.genre (
 
 CREATE TABLE IF NOT EXISTS MovieCheckDataBase.production (
     id INT PRIMARY KEY,
-	name TEXT NOT NULL,
-	logo_path TEXT
+	name TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS MovieCheckDataBase.cast (
 	id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     id_person INT NOT NULL,
 	id_movie INT NOT NULL,
-	job TEXT,
-	name TEXT NOT NULL,
 	character TEXT,
 	department TEXT,
 	credit_order INT,

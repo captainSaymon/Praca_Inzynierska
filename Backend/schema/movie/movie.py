@@ -36,6 +36,8 @@ class MovieDetailsSchema(BaseModel):
     title: str
     vote_average: Optional[float] = None
     vote_count: Optional[int] = None
+    moviecheck_sum: Optional[float] = None
+    moviecheck_count: Optional[int] = None
 
     genres: List[Item] = Field(default_factory=list)
     cast: List[CastMemberItem] = Field(default_factory=list)

@@ -8,7 +8,9 @@ from functions.download.dataID import download_clean_data_id
 from functions.download.genreData import download_genre_data_id
 from functions.basic import current_date
 from functions.download.dataDetails import get_data
-from functions.pages.data import movie_pages, movie_page_data, person_page_data
+from functions.pages.data import movie_pages, movie_page_data
+from functions.info.person import person_data
+from functions.info.movie import movie_data
 from functions.search.data import search_data
 from functions.user.movie.action.rating import search_rating, search_all_rating, create_rating
 from functions.user.user import register, login, edit, delete
@@ -83,18 +85,22 @@ def save_person_data_to_database(background_tasks: BackgroundTasks, db: Session 
 @app.get("/filters/movie")
 def get_movie_data_for_pages(db: Session = Depends(get_db), page: int = 0, number_per_page: int = 10, genre: str | None = None, decade: int | None = None, year: int | None = None, new: bool | None = False):
     return {"pages": movie_pages(db, page, number_per_page, genre, decade, year, new)}
-    
+
+@app.get("/movie/page/{id}")
+def get_pages_movie_data(id: int, db: Session = Depends(get_db)):
+    print(f"[MOVIE]: {id}")
+    return {f"movie_{id}": movie_page_data(db, id)}    
 
 @app.get("/movie/{id}")
 def get_choosen_movie_data(id: int, db: Session = Depends(get_db)):
     print(f"[MOVIE]: {id}")
-    return {f"movie_{id}": movie_page_data(db, id)}
+    return {f"movie_{id}": movie_data(db, id)}
 
 
 @app.get("/person/{id}")
 def get_choosen_person_data(id: int, db: Session = Depends(get_db)):
     print(f"[PERSON]: {id}")
-    return {f"person_{id}": person_page_data(db, id)}
+    return {f"person_{id}": person_data(db, id)}
 
 
 @app.get("/search", response_model=SearchSchema)

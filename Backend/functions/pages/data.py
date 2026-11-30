@@ -42,36 +42,3 @@ def page_data(db, id: int, table):
 
 def movie_page_data(db, id: int):
     return page_data(db, id, MovieModel)
-
-    
-def person_page_data(db, id: int):
-    person = page_data(db, id, PersonModel)
-    known_for_data = person_in_movies(db, id)
-    known_for_movies = []
-
-    for el in known_for_data:
-        movie = saerch_movie_by_id(db, el.id_movie)
-        if not movie:
-            continue
-
-        known_for_movies.append({
-            "character": el.character,
-            "credit_order": el.credit_order,
-            "department": el.department,
-            "title": movie.title,
-            "release_date": movie.release_date,
-        })
-
-    glossary = {k: v for k, v in person.__dict__.items() if not k.startswith("_")}
-    glossary["known_for"] = known_for_movies
-    
-    return glossary
-
-
-def person_in_movies(db, id: int):
-    result = select(CastModel).where(CastModel.id_person == id)
-    return db.execute(result).scalars().all()
-
-def saerch_movie_by_id(db, id: int):
-    result = select(MovieModel).where(MovieModel.id == id)
-    return db.execute(result).scalars().first()

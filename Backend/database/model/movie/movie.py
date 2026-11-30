@@ -20,3 +20,5 @@ class MovieModel(Base):
   title = Column(String(255), nullable=False)
   vote_average = Column(Float, nullable=True)
   vote_count = Column(Integer, nullable=True)
+  moviecheck_sum = Column(Float, nullable=True)
+  moviecheck_count = Column(Integer, nullable=True)

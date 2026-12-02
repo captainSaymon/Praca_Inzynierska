@@ -1,5 +1,5 @@
 from functions.user.movie.lists.list_user import ListUser
-from database.model.favorite import FavoriteModel
+from database.model.user.favorite import FavoriteModel
 
 
 class Favorite(ListUser):

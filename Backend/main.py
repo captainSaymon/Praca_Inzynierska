@@ -5,18 +5,22 @@ from fastapi import FastAPI, Depends, BackgroundTasks, Query, status
 
 from database.connect.connect import Base, engine, get_db
 from functions.download.dataID import download_clean_data_id
+from functions.download.genreData import download_genre_data_id
 from functions.basic import current_date
 from functions.download.dataDetails import get_data
-from functions.pages.data import movie_pages, movie_page_data, person_page_data
+from functions.download.image import get_images
+from functions.pages.data import movie_pages, movie_page_data
+from functions.info.person import person_data, person_image
+from functions.info.movie import movie_data, movie_image
 from functions.search.data import search_data
 from functions.user.movie.action.rating import search_rating, search_all_rating, create_rating
 from functions.user.user import register, login, edit, delete
 from functions.user.movie.action.review import create_review, search_all_review, search_review, edit_review, delete_review
-from config import url_movie_ids, url_person_ids, api_key, url_movie_details, url_person_details
-from schema.search import SearchSchema
-from schema.rating import RatingResponseDetailsSchema, RatingCreateDetailsSchema, RatingAllResponseDetailsSchema
-from schema.user import UserRegisterDetailsSchema, UsersResponseDetailsSchema, UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema
-from schema.review import ReviewResponseDetailsSchema, ReviewAllResponseDetailsSchema, ReviewCreateDetailsSchema, ReviewEditDetailsSchema
+from config import url_movie_ids, url_person_ids, api_key, url_movie_details, url_person_details, url_genre_ids, url_image
+from schema.user.search import SearchSchema
+from schema.movie.rating import RatingResponseDetailsSchema, RatingCreateDetailsSchema, RatingAllResponseDetailsSchema
+from schema.user.user import UserRegisterDetailsSchema, UsersResponseDetailsSchema, UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema
+from schema.user.review import ReviewResponseDetailsSchema, ReviewAllResponseDetailsSchema, ReviewCreateDetailsSchema, ReviewEditDetailsSchema
 from functions.security.token import get_id_from_token
 from functions.user.movie.lists.watchlist import Watchlist
 from functions.user.movie.lists.favorite import Favorite
@@ -54,6 +58,18 @@ async def get_array_person_id(popularity: int | None = 1, start: bool | None = T
     return {"message": "Rozpoczęto pobieranie"}
 
 
+@app.get("/create/genre/id")
+async def get_array_genre_id(db: Session = Depends(get_db)):
+    await download_genre_data_id(db, url_genre_ids, key=api_key)
+    return {"message": "Rozpoczęto pobieranie"}
+
+
+@app.get("/create/images")
+async def create_all_images(background_tasks: BackgroundTasks, db: Session = Depends(get_db), table: str = 'both'):
+    background_tasks.add_task(get_images, db=db, url_download_image=url_image, table=table)
+    return {"message": "Rozpoczęto pobieranie"}
+
+
 @app.get("/save/movie/data")
 def save_movie_data_to_database(background_tasks: BackgroundTasks, db: Session = Depends(get_db), start: bool | None = True):
     background_tasks.add_task(get_data, db=db, start=start, api_key=api_key, url=url_movie_details)
@@ -75,19 +91,37 @@ def save_person_data_to_database(background_tasks: BackgroundTasks, db: Session 
 @app.get("/pages/movie")
 @app.get("/filters/movie")
 def get_movie_data_for_pages(db: Session = Depends(get_db), page: int = 0, number_per_page: int = 10, genre: str | None = None, decade: int | None = None, year: int | None = None, new: bool | None = False):
-    return {"pages": movie_pages(db, page, number_per_page, genre, decade, year, new)}
-    
+    return movie_pages(db, page, number_per_page, genre, decade, year, new)
+
+
+@app.get("/movie/page/{id}")
+def get_pages_movie_data(id: int, db: Session = Depends(get_db)):
+    print(f"[MOVIE]: {id}")
+    return movie_page_data(db, id) 
+
 
 @app.get("/movie/{id}")
 def get_choosen_movie_data(id: int, db: Session = Depends(get_db)):
     print(f"[MOVIE]: {id}")
-    return {f"movie_{id}": movie_page_data(db, id)}
+    return movie_data(db, id)
+
+
+@app.get("/movie/image/{id}")
+def get_choosen_movie_image(id: int, db: Session = Depends(get_db)):
+    print(f"[MOVIE IMAGE]: {id}")
+    return movie_image(db, id)
 
 
 @app.get("/person/{id}")
 def get_choosen_person_data(id: int, db: Session = Depends(get_db)):
     print(f"[PERSON]: {id}")
-    return {f"person_{id}": person_page_data(db, id)}
+    return person_data(db, id)
+
+
+@app.get("/person/image/{id}")
+def get_choosen_person_image(id: int, db: Session = Depends(get_db)):
+    print(f"[PERSON IMAGE]: {id}")
+    return person_image(db, id)
 
 
 @app.get("/search", response_model=SearchSchema)

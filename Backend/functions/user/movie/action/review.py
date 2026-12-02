@@ -3,8 +3,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select
 from fastapi import HTTPException
 
-from schema.review import ReviewCreateDetailsSchema, ReviewEditDetailsSchema
-from database.model.review import ReviewModel
+from schema.user.review import ReviewCreateDetailsSchema, ReviewEditDetailsSchema
+from database.model.user.review import ReviewModel
 
 
 

@@ -3,9 +3,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy import select
 from fastapi import HTTPException
 
-from schema.user import UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema
+from schema.user.user import UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema
 from functions.security.password import create_hashed_password, verification_hashed_password
-from database.model.users import UsersModel
+from database.model.user.users import UsersModel
 from functions.security.token import create_acces_jwt
 
 

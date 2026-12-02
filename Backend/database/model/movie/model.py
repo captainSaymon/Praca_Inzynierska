@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, String, Numeric, quoted_name
-from ..connect.connect import Base
+from ...connect.connect import Base
 
 class PrimeDataBaseModel(Base):
     __abstract__ = True

@@ -6,7 +6,6 @@ from datetime import date
 # Dane o Aktorach/twórcach
 class PersonDetailsSchema(BaseModel):
     id: int
-    adult: bool
     biography: Optional[str] = None
     birthday: Optional[date] = None
     deathday: Optional[str] = None

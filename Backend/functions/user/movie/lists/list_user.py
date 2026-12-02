@@ -3,8 +3,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select
 from fastapi import HTTPException
 
-from schema.user_lists import ListElementSchema
-from database.model.user_lists import ListModel
+from schema.user.user_lists import ListElementSchema
+from database.model.user.user_lists import ListModel
 
 
 

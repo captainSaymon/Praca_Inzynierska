@@ -1,5 +1,5 @@
 from functions.user.movie.lists.list_user import ListUser
-from database.model.watchlist import WatchlistModel
+from database.model.user.watchlist import WatchlistModel
 
 
 class Watchlist(ListUser):

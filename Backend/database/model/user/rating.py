@@ -1,8 +1,8 @@
 from sqlalchemy import Column, Integer, ForeignKey
-from ..connect.connect import Base
+from ...connect.connect import Base
 
-from database.model.movie import MovieModel
-from database.model.users import UsersModel
+from database.model.movie.movie import MovieModel
+from database.model.user.users import UsersModel
 
 
 class RatingModel(Base):

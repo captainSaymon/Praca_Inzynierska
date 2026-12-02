@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, Text, Date
-from ..connect.connect import Base
+from ...connect.connect import Base
 from datetime import date
 
 class UsersModel(Base):

@@ -1,5 +1,6 @@
-from database.model.movie import MovieModel
-from database.model.person import PersonModel
+from database.model.movie.movie import MovieModel
+from database.model.movie.person import PersonModel
+from database.model.movie.cast import CastModel
 
 from sqlalchemy import select, func, or_
 from sqlalchemy import extract
@@ -41,48 +42,3 @@ def page_data(db, id: int, table):
 
 def movie_page_data(db, id: int):
     return page_data(db, id, MovieModel)
-
-    
-def person_page_data(db, id: int):
-    data = page_data(db, id, PersonModel)
-    known_for_data = person_in_movies(db, id)
-    glossary = {k: v for k, v in data.__dict__.items() if not k.startswith("_")}
-    glossary["known_for"] = known_for_data
-    
-    return glossary
-
-
-def person_in_movies(db, id):
-    query = select(MovieModel).where(
-        or_(
-            func.jsonb_path_exists(MovieModel.cast_data['cast'], f'$[*].id ? (@ == {id})'),
-            func.jsonb_path_exists(MovieModel.cast_data['crew'], f'$[*].id ? (@ == {id})')
-        )
-    )
-
-    movies = db.scalars(query).all()
-
-    result = []
-    for movie in movies:
-        cast_list = movie.cast_data.get("cast", [])
-        crew_list = movie.cast_data.get("crew", [])
-        
-        for member in cast_list:
-            if member.get("id") == id:
-                result.append({
-                    "movie_id": movie.id,
-                    "movie_title": getattr(movie, "title", "Brak tytułu"),
-                    "character": member.get("character"),
-                    "backdrop_path": getattr(movie, "backdrop_path", "Brak plakatu")
-                })
-        
-        for member in crew_list:
-            if member.get("id") == id:
-                result.append({
-                    "movie_id": movie.id,
-                    "movie_title": getattr(movie, "title", "Brak tytułu"),
-                    "job": member.get("job"),
-                    "backdrop_path": getattr(movie, "backdrop_path", "Brak plakatu")
-                })
-                
-    return result

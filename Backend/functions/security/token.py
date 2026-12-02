@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi.security import HTTPAuthorizationCredentials
 
 from config import secret_key, algorithm, access_token_minutes, refresh_token_days
-from schema.jwt import TokenResponse
+from schema.security.jwt import TokenResponse
 from bearer import bearer_scheme
 
 

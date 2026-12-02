@@ -3,8 +3,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select
 from fastapi import HTTPException
 
-from schema.rating import RatingCreateDetailsSchema
-from database.model.rating import RatingModel
+from schema.movie.rating import RatingCreateDetailsSchema
+from database.model.user.rating import RatingModel
 
 
 

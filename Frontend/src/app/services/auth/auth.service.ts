@@ -3,7 +3,8 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../env/env';
-import { LoginRequest, LoginResponse } from '../../model/auth/auth.model';
+import { LoginRequest, LoginResponse, RegisterRequest, RegisterResponse } from '../../model/auth/auth.model';
+import { response } from 'express';
 
 const ACCESS_TOKEN = 'access_token';
 
@@ -22,6 +23,17 @@ export class AuthService {
         if (response.access_token && this.isBrowser) {
             localStorage.setItem(ACCESS_TOKEN, response.access_token);
             this.isAuthenticated.set(true);
+        }
+      })
+    );
+  }
+
+  register(paylaod: RegisterRequest): Observable<RegisterResponse> {
+    return this.http.post<RegisterResponse>(`${this.authUrl}/register`, paylaod).pipe(
+      tap((response) => {
+        if (response.access_token && this.isBrowser) {
+          localStorage.setItem(ACCESS_TOKEN, response.access_token);
+          this.isAuthenticated.set(true);
         }
       })
     );

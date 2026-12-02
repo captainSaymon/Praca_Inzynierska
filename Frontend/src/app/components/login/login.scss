@@ -65,3 +65,26 @@ button[type='submit'] {
     cursor: not-allowed;
   }
 }
+
+.auth-actions {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e4e4e7;
+  text-align: center;
+}
+
+.secondary-btn {
+  width: 100%;
+  padding: 0.65rem 1rem;
+  border: 1px solid #000000;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #18181b;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    background: #f4f4f5;
+  }
+}

@@ -10,10 +10,15 @@ export const routes: Routes = [
     path: 'register',
     loadComponent: () => import('./components/register/register').then((m) => m.RegisterComponent),
   },
+
+  {
+    path: 'movies',
+    loadComponent: () => import('./components/movies/movies').then((m) => m.MoviesComponents),
+  },
   
   {
     path: '',
-    redirectTo: 'login',
+    redirectTo: 'movies',
     pathMatch: 'full',
   },
 ];

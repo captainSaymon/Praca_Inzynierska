@@ -1,0 +1,35 @@
+<section class="movies-page">
+  <h1>Filmy</h1>
+
+  @if (loading()) {
+    <p class="status-msg">Ładowanie filmów...</p>
+  } @else if (errorMessage()) {
+    <p class="alert-error" role="alert">{{ errorMessage() }}</p>
+  } @else {
+    <div class="movies-grid">
+      @for (movie of movies(); track movie.id) {
+        <article class="movie-card">
+          <div class="movie-body">
+            <div class="movie-header">
+              <h2>{{ movie.title }}</h2>
+              <span class="movie-rating">★ {{ movie.vote_average | number: '1.1-1' }}</span>
+            </div>
+
+            <p class="movie-meta">
+              {{ movie.release_date | date: 'yyyy' }} · {{ movie.runtime }} min · {{ movie.status }}
+            </p>
+
+            <p class="movie-overview">{{ movie.overview }}</p>
+
+            <div class="movie-footer">
+              <span>MovieCheck: {{ movie.moviecheck_count }}</span>
+              @if (movie.original_title !== movie.title) {
+                <span class="movie-original">{{ movie.original_title }}</span>
+              }
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

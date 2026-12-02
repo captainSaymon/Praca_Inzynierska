@@ -5,6 +5,8 @@ from database.model.movie.movie_production import MovieProductionModel
 from database.model.movie.person import PersonModel
 from database.model.movie.production import ProductionModel
 from database.model.movie.genre import GenreModel
+from database.model.movie.image import ImageModel
+from functions.basic import change_to_base64
 
 from sqlalchemy import select
 
@@ -24,6 +26,9 @@ def movie_data(db, id: int):
     genres_result = []
     for genre in genres:
         result = _get_first_data(db, genre.id_genre, GenreModel)
+        if not result:
+            continue
+        
         genres_result.append(result.name)
 
     cast_result = []
@@ -50,9 +55,21 @@ def movie_data(db, id: int):
 
 
 
-def _get_first_data(db, value: int, table, column: str = "id"):
+def movie_image(db, id: int):
+    movie = _get_first_data(db, id, ImageModel, type=True)
+    if not movie:
+        return None
+    
+    glossary: dict = {"image": change_to_base64(movie.image_data)}
+    return glossary
+
+
+def _get_first_data(db, value: int, table, column: str = "id", type: bool = False):
     col = getattr(table, column)
-    return db.scalars(select(table).where(col == value)).first()
+    if not type:
+        return db.scalars(select(table).where(col == value)).first()
+    else:
+        return db.scalars(select(table).where(col == value, table.type_data == 'movie')).first()
 
 
 def _get_all_data(db, value: int, table, column: str = "id"):

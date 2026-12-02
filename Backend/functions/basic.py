@@ -1,4 +1,5 @@
 import requests
+import base64
 
 from datetime import datetime
 from sqlalchemy import func, select, inspect
@@ -90,3 +91,9 @@ async def read_element(table, db, sort_by_value = None):
 
     finally:
         db.close()
+
+# zmiana na base64
+def change_to_base64(data):
+    raw_bytes: bytes | None = bytes(data) if data is not None else None
+    image_base64: str | None = (base64.b64encode(raw_bytes).decode("ascii") if raw_bytes else None)
+    return image_base64

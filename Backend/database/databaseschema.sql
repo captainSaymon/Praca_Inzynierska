@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.movie (
 	origin_country TEXT[],
 	original_title VARCHAR(255),
 	overview TEXT,
-	popularity FLOAT
+	popularity FLOAT,
 	release_date DATE,
 	revenue BIGINT,
 	runtime INT,

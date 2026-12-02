@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Float, Integer, String, Text, Date
+from sqlalchemy import Boolean, Column, Float, Integer, String, Text, Date, BigInteger
 from sqlalchemy.dialects.postgresql import ARRAY
 from ...connect.connect import Base
 
@@ -13,6 +13,7 @@ class MovieModel(Base):
   original_title = Column(String(255), nullable=True)
   overview = Column(Text, nullable=True)
   popularity = Column(Float, nullable=True)
+  poster_path = Column(Text, nullable=True)
   release_date = Column(Date, nullable=True)
   revenue = Column(Integer, nullable=True)
   runtime = Column(Integer, nullable=True)
@@ -20,5 +21,5 @@ class MovieModel(Base):
   title = Column(String(255), nullable=False)
   vote_average = Column(Float, nullable=True)
   vote_count = Column(Integer, nullable=True)
-  moviecheck_sum = Column(Float, nullable=True)
-  moviecheck_count = Column(Integer, nullable=True)
+  moviecheck_sum = Column(BigInteger, nullable=False, default=0, server_default="0")
+  moviecheck_count = Column(Integer, nullable=False, default=0, server_default="0")

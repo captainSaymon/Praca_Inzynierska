@@ -14,3 +14,4 @@ class PersonModel(Base):
     name  = Column(Text, nullable=False)
     place_of_birth  = Column(Text, nullable=True)
     popularity = Column(Float, nullable=True)
+    profile_path = Column(Text, nullable=True)

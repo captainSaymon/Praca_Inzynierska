@@ -8,6 +8,7 @@ from functions.download.dataID import download_clean_data_id
 from functions.download.genreData import download_genre_data_id
 from functions.basic import current_date
 from functions.download.dataDetails import get_data
+from functions.download.image import get_images
 from functions.pages.data import movie_pages, movie_page_data
 from functions.info.person import person_data, person_image
 from functions.info.movie import movie_data, movie_image
@@ -63,16 +64,22 @@ async def get_array_genre_id(db: Session = Depends(get_db)):
     return {"message": "Rozpoczęto pobieranie"}
 
 
+@app.get("/create/images")
+async def create_all_images(background_tasks: BackgroundTasks, db: Session = Depends(get_db), table: str = 'both'):
+    background_tasks.add_task(get_images, db=db, url_download_image=url_image, table=table)
+    return {"message": "Rozpoczęto pobieranie"}
+
+
 @app.get("/save/movie/data")
 def save_movie_data_to_database(background_tasks: BackgroundTasks, db: Session = Depends(get_db), start: bool | None = True):
-    background_tasks.add_task(get_data, db=db, start=start, api_key=api_key, url=url_movie_details, url_download_image=url_image)
+    background_tasks.add_task(get_data, db=db, start=start, api_key=api_key, url=url_movie_details)
     
     return {"message": "Rozpoczęto pobieranie"}
 
 
 @app.get("/save/person/data")
 def save_person_data_to_database(background_tasks: BackgroundTasks, db: Session = Depends(get_db), start: bool | None = True):
-    background_tasks.add_task(get_data, db=db, start=start, api_key=api_key, url=url_person_details, url_download_image=url_image)
+    background_tasks.add_task(get_data, db=db, start=start, api_key=api_key, url=url_person_details)
 
     return {"message": "Rozpoczęto pobieranie"}
 

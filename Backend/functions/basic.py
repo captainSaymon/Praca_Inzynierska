@@ -53,10 +53,10 @@ async def check_existing(db, table, data):
 
 
 # Zapis danych do bazy danych
-async def save_data_to_database(db, table, data):
+async def save_data_to_database(db, table, data, skip_checking: bool = False):
     data_dict = (data.model_dump() if hasattr(data, "model_dump") else dict(data))
     
-    if await check_existing(db, table, data_dict):
+    if await check_existing(db, table, data_dict) and not skip_checking:
         return False
 
     try:

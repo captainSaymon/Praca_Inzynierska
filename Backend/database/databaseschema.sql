@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.movie (
 	original_title VARCHAR(255),
 	overview TEXT,
 	popularity FLOAT,
+	poster_path TEXT,
 	release_date DATE,
 	revenue BIGINT,
 	runtime INT,
@@ -43,7 +44,8 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.person (
     known_for_department TEXT,
     name TEXT NOT NULL,
     place_of_birth TEXT,
-	popularity FLOAT
+	popularity FLOAT,
+	profile_path TEXT
 );
 
 CREATE TABLE IF NOT EXISTS MovieCheckDataBase.genre (

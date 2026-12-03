@@ -32,4 +32,37 @@
       }
     </div>
   }
+
+  <div class="pagination">
+    <button
+      type="button"
+      (click)="previousPage()"
+      [disabled]="loading() || page() === 0"
+    >
+      Poprzednia
+    </button>
+
+    <span>Strona {{ page() + 1 }}</span>
+
+    <button
+      type="button"
+      (click)="nextPage()"
+      [disabled]="loading() || movies().length < numberPerPage()"
+    >
+      Następna
+    </button>
+
+    <label>
+      Na stronę:
+      <select
+        [value]="numberPerPage()"
+        (change)="changePageSize(+$any($event.target).value)"
+        [disabled]="loading()"
+      >
+        <option [value]="10">10</option>
+        <option [value]="20">20</option>
+        <option [value]="50">50</option>
+      </select>
+    </label>
+  </div>
 </section>

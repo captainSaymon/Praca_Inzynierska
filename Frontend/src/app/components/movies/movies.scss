@@ -90,3 +90,35 @@
   background: #fef2f2;
   color: #b91c1c;
 }
+
+.pagination {
+  margin-top: 2rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+
+  span {
+    font-weight: 500;
+  }
+
+  button {
+    padding: 0.55rem 1rem;
+    border: 1px solid #18181b;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    color: #18181b;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: #f4f4f5;
+    }
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+}

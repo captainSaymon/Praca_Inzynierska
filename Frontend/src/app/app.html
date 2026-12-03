@@ -1,1 +1,7 @@
-<router-outlet />
+<app-navbar />
+
+@if (searchService.isSearching()) {
+  <app-search />
+} @else {
+  <router-outlet />
+}

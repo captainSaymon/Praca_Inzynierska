@@ -3,6 +3,7 @@ import { DatePipe, DecimalPipe, isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MovieServices } from '../../services/movie/movie.service';
 import { MovieResponse } from '../../model/movie/movie.model';
+import { SearchService } from '../../services/search/search.service';
 
 
 
@@ -20,6 +21,7 @@ const DEFAULT_PER_PAGE = 10;
 })
 export class MoviesComponents implements OnInit{
   private readonly movieService = inject(MovieServices);
+  private readonly searchService = inject(SearchService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
   readonly movies = signal<MovieResponse[]>([]);

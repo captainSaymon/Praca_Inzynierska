@@ -1,0 +1,31 @@
+<nav class="navbar">
+  <a routerLink="/" class="brand" (click)="clearSearch()">
+    <span>MovieCheck</span>
+  </a>
+
+  <div class="nav-search">
+    <input
+      type="search"
+      [formControl]="searchControl"
+      placeholder="Szukaj filmu lub osoby..."
+      aria-label="Szukaj filmu lub osoby"
+    />
+    @if (searchControl.value) {
+      <button
+        type="button"
+        class="clear-btn"
+        (click)="clearSearch()"
+        aria-label="Wyczyść wyszukiwanie"
+      >
+        ×
+      </button>
+    }
+  </div>
+
+  <div class="nav-links">
+    <a routerLink="/login" routerLinkActive="active" class="nav-link">Logowanie</a>
+    <a routerLink="/register" routerLinkActive="active" class="nav-link register-link">
+      Rejestracja
+    </a>
+  </div>
+</nav>

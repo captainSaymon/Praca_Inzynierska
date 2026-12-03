@@ -48,6 +48,6 @@ def decode_validate_jwt(token: str, expected_type: str):
 
 def get_id_from_token(credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)]):
     token = credentials.credentials
-    result = decode_validate_jwt(token, 'access')
+    result = decode_validate_jwt(token, 'access_token')
 
     return int(result.get("id"))

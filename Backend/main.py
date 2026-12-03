@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 from typing import Optional, Annotated
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, BackgroundTasks, Query, status
+from fastapi.middleware.cors import CORSMiddleware
 
 from database.connect.connect import Base, engine, get_db
 from functions.download.dataID import download_clean_data_id
@@ -37,6 +38,18 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(title="MovieCheck API", lifespan=lifespan)
+
+origins = [
+    "http://localhost:4200",
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 

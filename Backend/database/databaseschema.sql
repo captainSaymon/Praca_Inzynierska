@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.person (
     deathday DATE,
     gender INT NOT NULL,
     known_for_department TEXT,
-    name TEXT NOT NULL,
+    name VARCHAR(100) NOT NULL,
     place_of_birth TEXT,
 	popularity FLOAT,
 	profile_path TEXT
@@ -50,19 +50,19 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.person (
 
 CREATE TABLE IF NOT EXISTS MovieCheckDataBase.genre (
     id INT PRIMARY KEY,
-	name TEXT NOT NULL
+	name VARCHAR(100) NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS MovieCheckDataBase.production (
     id INT PRIMARY KEY,
-	name TEXT NOT NULL
+	name VARCHAR(200) NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS MovieCheckDataBase.cast (
 	id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     id_person INT NOT NULL,
 	id_movie INT NOT NULL,
-	character TEXT,
+	character VARCHAR(100),
 	department TEXT,
 	credit_order INT,
 
@@ -168,6 +168,8 @@ CREATE INDEX idx_movieproduction_movie ON MovieCheckDataBase.movieproduction(id_
 CREATE INDEX idx_cast_movie ON MovieCheckDataBase.cast(id_movie);
 CREATE INDEX idx_cast_person ON MovieCheckDataBase.cast(id_person);
 CREATE INDEX idx_images ON MovieCheckDataBase.images(type_data);
+CREATE INDEX idx_genre_name ON MovieCheckDataBase.genre (name);
+CREATE INDEX idx_moviegenres_id_movie ON MovieCheckDataBase.moviegenres (id_movie);
 
 
 

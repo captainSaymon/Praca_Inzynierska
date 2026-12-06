@@ -1,13 +1,18 @@
 from database.model.movie.movie import MovieModel
 from database.model.movie.person import PersonModel
 from database.model.movie.cast import CastModel
+from database.model.movie.genre import GenreModel
+from database.model.movie.movie_genres import MovieGenresModel
+from database.model.movie.production import ProductionModel
+from database.model.movie.movie_production import MovieProductionModel
 
-from sqlalchemy import select, or_
-from sqlalchemy import extract
+from sqlalchemy import exists, extract, or_, select
+
+
 
 def search_data(db, quote, limit_elements: int = 100):
     query = select(MovieModel)
-    movieData = _searching_movie(query, quote, MovieModel, CastModel, db, limit_elements)
+    movieData = _searching_movie(query, quote, MovieModel, CastModel, GenreModel, MovieGenresModel, ProductionModel, MovieProductionModel, db, limit_elements)
 
     query = select(PersonModel)
     personData = _searching_person(query, quote, PersonModel, CastModel, db, limit_elements)
@@ -15,15 +20,21 @@ def search_data(db, quote, limit_elements: int = 100):
     return {"movie": movieData, "person": personData}
 
 
-def _searching_movie(query, quote, table, cast_model, db, limit_elements):
+def _searching_movie(query, quote, table, cast_model, genres_model, movie_genre_model, production_model, movie_production_model, db, limit_elements):
     search_in_db = f"%{quote.strip()}%"
 
-    conditions = [table.title.ilike(search_in_db), table.original_title.ilike(search_in_db), cast_model.character.ilike(search_in_db)]
+    conditions = [table.title.ilike(search_in_db), table.original_title.ilike(search_in_db), 
+                  exists(select(1).where(cast_model.id_movie == table.id, cast_model.character.ilike(search_in_db))),
+                  exists(select(1).select_from(movie_genre_model).join(genres_model, movie_genre_model.id_genre == genres_model.id)
+                    .where(movie_genre_model.id_movie == table.id, genres_model.name.ilike(search_in_db))),
+                  exists(select(1).select_from(movie_production_model).join(production_model, movie_production_model.id_production == production_model.id)
+                    .where(movie_production_model.id_movie == table.id, production_model.name.ilike(search_in_db)))
+                 ]
 
     if quote.isdigit():
         conditions.append(extract("year", table.release_date) == int(quote))
 
-    result = (query.join(cast_model, table.id == cast_model.id_movie).where(or_(*conditions)).distinct().order_by(table.popularity.desc()).limit(limit_elements))
+    result = (query.where(or_(*conditions)).order_by(table.popularity.desc()).limit(limit_elements))
     return db.scalars(result).all()
 
 

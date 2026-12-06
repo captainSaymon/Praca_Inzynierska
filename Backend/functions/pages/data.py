@@ -1,22 +1,43 @@
 from database.model.movie.movie import MovieModel
-from database.model.movie.person import PersonModel
-from database.model.movie.cast import CastModel
+from database.model.movie.genre import GenreModel
+from database.model.movie.movie_genres import MovieGenresModel
+from database.model.movie.production import ProductionModel
+from database.model.movie.movie_production import MovieProductionModel
 
-from sqlalchemy import select, func, or_
-from sqlalchemy import extract
+from sqlalchemy import exists, extract, or_, select
 
 
 
-def movie_pages(db, page, number_per_page, genre: str | None = None, decade: int | None = None, year: int | None = None, new: bool | None = False):
+
+def movie_pages(db, page, number_per_page, genre: str | None = None, decade: int | None = None, year: int | None = None, new: bool | None = False, production: str | None = None):
     pages_result = []
     skip = page * number_per_page
     table = MovieModel
 
     query = select(table)
+    conditions = []
 
     # sortowanie po gatunku 
     if genre:
-        query = query.where(table.genres.any(genre))
+        search_in_db = f"%{genre.strip()}%"
+        movie_genre_model = MovieGenresModel
+        genres_model = GenreModel
+
+        conditions = [ table.title.ilike(search_in_db), table.original_title.ilike(search_in_db), 
+                        exists(select(1).select_from(movie_genre_model).join(genres_model, movie_genre_model.id_genre == genres_model.id)
+                            .where(movie_genre_model.id_movie == table.id, genres_model.name.ilike(search_in_db))),
+                     ]
+
+    # sortowanie po produkcji
+    if production:
+        search_in_db = f"%{production.strip()}%"
+        movie_production_model = MovieProductionModel
+        production_model = ProductionModel
+
+        conditions = [ table.title.ilike(search_in_db), table.original_title.ilike(search_in_db), 
+                        exists(select(1).select_from(movie_production_model).join(production_model, movie_production_model.id_production == production_model.id)
+                            .where(movie_production_model.id_movie == table.id, production_model.name.ilike(search_in_db)))
+                     ]
 
     # sortowanie po dekadzie
     if decade:
@@ -30,9 +51,8 @@ def movie_pages(db, page, number_per_page, genre: str | None = None, decade: int
     if new:
         query = query.order_by(table.release_date.desc())
 
-    pages_result = db.scalars(query.order_by(table.popularity.desc()).offset(skip).limit(number_per_page)).all()
-
-    return pages_result
+    pages_result = (query.where(or_(*conditions)).order_by(table.popularity.desc()).offset(skip).limit(number_per_page))
+    return db.scalars(pages_result).all()
 
 
 

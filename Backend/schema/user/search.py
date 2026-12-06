@@ -18,6 +18,14 @@ class PersonShortSearchSchema(BaseModel):
     class Config:
         from_attributes = True
 
+class UserShortSearchSchema(BaseModel):
+    id: int
+    nickname: str
+
+    class Config:
+        from_attributes = True
+
 class SearchSchema(BaseModel):
     movie: List[MovieShortSearchSchema] = []
     person: List[PersonShortSearchSchema] = []
+    user: List[UserShortSearchSchema] = []

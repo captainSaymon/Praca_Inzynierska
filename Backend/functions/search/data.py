@@ -5,6 +5,7 @@ from database.model.movie.genre import GenreModel
 from database.model.movie.movie_genres import MovieGenresModel
 from database.model.movie.production import ProductionModel
 from database.model.movie.movie_production import MovieProductionModel
+from database.model.user.users import UsersModel
 
 from sqlalchemy import exists, extract, or_, select
 
@@ -12,15 +13,19 @@ from sqlalchemy import exists, extract, or_, select
 
 def search_data(db, quote, limit_elements: int = 100):
     query = select(MovieModel)
-    movieData = _searching_movie(query, quote, MovieModel, CastModel, GenreModel, MovieGenresModel, ProductionModel, MovieProductionModel, db, limit_elements)
+    movieData = _searching_movie(query, quote, db, limit_elements)
 
     query = select(PersonModel)
-    personData = _searching_person(query, quote, PersonModel, CastModel, db, limit_elements)
+    personData = _searching_person(query, quote, db, limit_elements)
 
-    return {"movie": movieData, "person": personData}
+    query = select(UsersModel)
+    usersData = _searching_user(query, quote, db, limit_elements)
+
+    return {"movie": movieData, "person": personData, "user": usersData}
 
 
-def _searching_movie(query, quote, table, cast_model, genres_model, movie_genre_model, production_model, movie_production_model, db, limit_elements):
+def _searching_movie(query, quote, db, limit_elements):
+    table, cast_model, genres_model, movie_genre_model, production_model, movie_production_model = MovieModel, CastModel, GenreModel, MovieGenresModel, ProductionModel, MovieProductionModel
     search_in_db = f"%{quote.strip()}%"
 
     conditions = [table.title.ilike(search_in_db), table.original_title.ilike(search_in_db), 
@@ -38,7 +43,8 @@ def _searching_movie(query, quote, table, cast_model, genres_model, movie_genre_
     return db.scalars(result).all()
 
 
-def _searching_person(query, quote, table, cast_model, db, limit_elements):
+def _searching_person(query, quote, db, limit_elements):
+    table, cast_model = PersonModel, CastModel
     search_in_db = f"%{quote.strip()}%"
 
     conditions = [table.name.ilike(search_in_db), cast_model.character.ilike(search_in_db)]
@@ -47,4 +53,14 @@ def _searching_person(query, quote, table, cast_model, db, limit_elements):
         conditions.append(extract('year', table.birthday) == int(quote))
 
     result = (query.join(cast_model, table.id == cast_model.id_person).where(or_(*conditions)).distinct().order_by(table.popularity.desc()).limit(limit_elements))
+    return db.scalars(result).all()
+
+
+def _searching_user(query, quote, db, limit_elements):
+    table = UsersModel
+    search_in_db = f"%{quote.strip()}%"
+
+    conditions = [table.name.ilike(search_in_db), table.nickname.ilike(search_in_db)]
+
+    result = (query.where(or_(*conditions)).distinct().order_by(table.nickname.desc()).limit(limit_elements))
     return db.scalars(result).all()

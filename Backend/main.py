@@ -125,9 +125,9 @@ def get_choosen_person_image(id: int, db: Session = Depends(get_db)):
 
 
 @app.get("/search", response_model=SearchSchema)
-def search(q: Optional[str] = Query(None), db: Session = Depends(get_db), page: int = 0, number_per_page: int = 10):
+def search(q: Optional[str] = Query(None), db: Session = Depends(get_db)):
     print(f"[SEARCH]: {q}")
-    return search_data(db, q, page, number_per_page)
+    return search_data(db, q)
 
 
 

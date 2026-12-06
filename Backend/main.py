@@ -14,7 +14,7 @@ from functions.info.person import person_data, person_image
 from functions.info.movie import movie_data, movie_image
 from functions.search.data import search_data
 from functions.user.movie.action.rating import search_rating, search_all_rating, create_rating
-from functions.user.user import register, login, edit, delete
+from functions.user.user import register, login, edit, delete, get_user
 from functions.user.movie.action.review import create_review, search_all_review, search_review, edit_review, delete_review
 from config import url_movie_ids, url_person_ids, api_key, url_movie_details, url_person_details, url_genre_ids, url_image
 from schema.user.search import SearchSchema
@@ -145,6 +145,13 @@ def login_user(data: UserLoginDetailsSchema, db: Session = Depends(get_db)):
     return login(db, data)
 
 
+# DANE UZYTKOWNIKA
+@app.get("/user/{id}", status_code=status.HTTP_200_OK)
+def login_user(id: int, db: Session = Depends(get_db)):
+    print(f"[LOGIN DATA]")
+    return get_user(db, id)
+
+
 # EDYCJA UZYTKOWNIKA
 @app.patch("/user/edit", response_model=UsersResponseDetailsSchema, status_code=status.HTTP_202_ACCEPTED)
 def edit_user(data: UsersUpdateDetailsSchema, id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
@@ -185,6 +192,14 @@ def get_all_user_movie_rating(id_user: Annotated[int, Depends(get_id_from_token)
     return {"rates": ratings}
 
 
+# POBIERANIE WSZYSTKICH OCEN UZYTKOWNIKA PROFIL PUBLICZNY
+@app.get("/user/{id}/all/rating/movie", response_model=RatingAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
+def get_all_user_movie_rating(id: int, db: Session = Depends(get_db)):
+    print(f"[SEARCH ALL RATING]")
+    ratings = search_all_rating(db, id)
+    return {"rates": ratings}
+
+
 
 
 
@@ -203,11 +218,19 @@ def get_user_movie_reviews(id_user: Annotated[int, Depends(get_id_from_token)], 
     return search_review(db, id_user, id_movie)
 
 
-# POBIERANIE WSZYSTKICH RECENZJI UZYTKOWNIKA
-@app.get("/user/all/review/movie", response_model=ReviewAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
+# POBIERANIE WSZYSTKICH RECENZJI UZYTKOWNIKA 
+@app.get("/user/all/reviews/movie", response_model=ReviewAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
 def get_all_user_movie_reviews(id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
     print(f"[SEARCH ALL REVIEW]")
     reviews = search_all_review(db, id_user)
+    return {"reviews": reviews}
+
+
+# POBIERANIE WSZYSTKICH RECENZJI UZYTKOWNIKA PROFIL PUBLICZNY
+@app.get("/user/{id}/all/reviews/movie", response_model=ReviewAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
+def get_all_user_movie_reviews(id: int, db: Session = Depends(get_db)):
+    print(f"[SEARCH ALL REVIEW]")
+    reviews = search_all_review(db, id)
     return {"reviews": reviews}
 
 
@@ -231,10 +254,18 @@ def delete_user_review(id_user: Annotated[int, Depends(get_id_from_token)], id_m
 
 
 # POBRANIE ELEMENTOW LISTY DO OBEJRZENIA
-@app.get("/user/watchlist", status_code=status.HTTP_200_OK)
+@app.get("/user/list/watchlist", status_code=status.HTTP_200_OK)
 def get_list_watchlist(id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
     print(f"[WATCHLIST]")
     watchlist = Watchlist(db=db, id_user=id_user)
+    return watchlist.get_list()
+
+
+# POBRANIE ELEMENTOW LISTY DO OBEJRZENIA PROFIL PUBLICZNY
+@app.get("/user/{id}/list/watchlist", status_code=status.HTTP_200_OK)
+def get_list_watchlist(id: int, db: Session = Depends(get_db)):
+    print(f"[WATCHLIST]")
+    watchlist = Watchlist(db=db, id_user=id)
     return watchlist.get_list()
 
 
@@ -255,10 +286,18 @@ def delete_movie_from_watchlist(id_user: Annotated[int, Depends(get_id_from_toke
 
 
 # POBRANIE ELEMENTOW LISTY ULUBIONE
-@app.get("/user/favorite", status_code=status.HTTP_200_OK)
+@app.get("/user/list/favorite", status_code=status.HTTP_200_OK)
 def get_list_favorite(id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
     print(f"[FAVORITE]")
     favorite = Favorite(db=db, id_user=id_user)
+    return favorite.get_list()
+
+
+# POBRANIE ELEMENTOW LISTY ULUBIONE
+@app.get("/user/{id}/list/favorite", status_code=status.HTTP_200_OK)
+def get_list_favorite(id: int, db: Session = Depends(get_db)):
+    print(f"[FAVORITE]")
+    favorite = Favorite(db=db, id_user=id)
     return favorite.get_list()
 
 

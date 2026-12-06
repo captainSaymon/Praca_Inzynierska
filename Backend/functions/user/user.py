@@ -1,4 +1,4 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import select
 from fastapi import HTTPException
@@ -48,6 +48,21 @@ def login(db: Session, data: UserLoginDetailsSchema):
 
     token_result = create_acces_jwt(id=user.id, nickname=user.nickname)
     return token_result
+
+
+
+# DANE UZYTKOWNIKA
+def get_user(db: Session, id: int):
+    # sprawdzanie czy nazwa uzytkwonika jest w bazie
+    user = db.execute(select(UsersModel).options(load_only(UsersModel.id, UsersModel.name, UsersModel.nickname, UsersModel.birthday, UsersModel.gender))
+                      .where(UsersModel.id == id)).scalar_one_or_none()
+
+    if not user:
+        raise HTTPException(status_code=404, detail="Taki użytkownik nie istnieje")
+
+    print(user)
+
+    return user
 
 
 

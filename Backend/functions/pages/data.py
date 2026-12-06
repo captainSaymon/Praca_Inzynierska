@@ -3,6 +3,7 @@ from database.model.movie.genre import GenreModel
 from database.model.movie.movie_genres import MovieGenresModel
 from database.model.movie.production import ProductionModel
 from database.model.movie.movie_production import MovieProductionModel
+from functions.info.movie import movie_data
 
 from sqlalchemy import exists, extract, or_, select
 
@@ -14,7 +15,7 @@ def movie_pages(db, page, number_per_page, genre: str | None = None, decade: int
     skip = page * number_per_page
     table = MovieModel
 
-    query = select(table)
+    query = select(table.id)
     conditions = []
 
     # sortowanie po gatunku 
@@ -52,13 +53,23 @@ def movie_pages(db, page, number_per_page, genre: str | None = None, decade: int
         query = query.order_by(table.release_date.desc())
 
     pages_result = (query.where(or_(*conditions)).order_by(table.popularity.desc()).offset(skip).limit(number_per_page))
-    return db.scalars(pages_result).all()
+    pages_result = db.scalars(pages_result).all()
+    pages_result = _get_all_details(db, pages_result)
+    return pages_result
 
 
+def _get_all_details(db, movies):
+    result = []
 
-def page_data(db, id: int, table):
+    for id in movies:
+        result.append(movie_data(db, id))
+
+    return result 
+
+
+def _page_data(db, id: int, table):
     return db.scalars(select(table).where(table.id == id)).first()
 
 
 def movie_page_data(db, id: int):
-    return page_data(db, id, MovieModel)
+    return _page_data(db, id, MovieModel)

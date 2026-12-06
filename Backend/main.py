@@ -9,7 +9,7 @@ from functions.download.genreData import download_genre_data_id
 from functions.basic import current_date
 from functions.download.dataDetails import get_data
 from functions.download.image import get_images
-from functions.pages.data import movie_pages, movie_page_data
+from functions.pages.data import movie_pages
 from functions.info.person import person_data, person_image
 from functions.info.movie import movie_data, movie_image
 from functions.search.data import search_data
@@ -92,12 +92,6 @@ def save_person_data_to_database(background_tasks: BackgroundTasks, db: Session 
 @app.get("/filters/movie")
 def get_movie_data_for_pages(db: Session = Depends(get_db), page: int = 0, number_per_page: int = 10, genre: str | None = None, decade: int | None = None, year: int | None = None, new: bool | None = False, production: str | None = None):
     return movie_pages(db, page, number_per_page, genre, decade, year, new, production)
-
-
-@app.get("/movie/page/{id}")
-def get_pages_movie_data(id: int, db: Session = Depends(get_db)):
-    print(f"[MOVIE]: {id}")
-    return movie_page_data(db, id) 
 
 
 @app.get("/movie/{id}")

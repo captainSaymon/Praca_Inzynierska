@@ -33,7 +33,7 @@ def movie_data(db, id: int):
 
     cast_result = []
     for person in cast:
-        result = _get_first_data(db, person.id, PersonModel)
+        result = _get_first_data(db, person.id_person, PersonModel)
 
         if not result:
             continue

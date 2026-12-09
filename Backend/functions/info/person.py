@@ -35,8 +35,7 @@ def person_image(db, id: int):
     if not image:
         return None
     
-    glossary: dict = {"image": change_to_base64(image.image_data)}
-    return glossary
+    return image.image_data
 
 
 def _get_data(db, id: int, table, type: bool = False):

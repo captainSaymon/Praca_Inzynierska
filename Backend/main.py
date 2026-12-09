@@ -106,7 +106,9 @@ def get_choosen_movie_data(id: int, db: Session = Depends(get_db)):
 @app.get("/movie/image/{id}")
 def get_choosen_movie_image(id: int, db: Session = Depends(get_db)):
     print(f"[MOVIE IMAGE]: {id}")
-    return movie_image(db, id)
+    image = movie_image(db, id)
+    return Response(content=image, media_type="image/jpeg")
+
 
 
 @app.get("/person/{id}")
@@ -118,7 +120,9 @@ def get_choosen_person_data(id: int, db: Session = Depends(get_db)):
 @app.get("/person/image/{id}")
 def get_choosen_person_image(id: int, db: Session = Depends(get_db)):
     print(f"[PERSON IMAGE]: {id}")
-    return person_image(db, id)
+    image = person_image(db, id)
+    return Response(content=image, media_type="image/jpeg")
+
 
 
 @app.get("/search", response_model=SearchSchema)
@@ -210,7 +214,7 @@ def get_profile_image(id: Annotated[int, Depends(get_id_from_token)], db: Sessio
     return Response(content=image.image_data, media_type="image/jpeg")
 
 
-# POBIERANIE OBRAZU PROFILU UZYTKOWNIKA PRZEZ ID
+# EDYTOWANIE OBRAZU PROFILU UZYTKOWNIKA
 @app.patch("/user/edit/profile/image", status_code=status.HTTP_202_ACCEPTED)
 async def edit_profile_image(id: Annotated[int, Depends(get_id_from_token)], image: Annotated[UploadFile, File(...)], db: Session = Depends(get_db)):
     print(f"[EDIT PROFILE IMAGE]")

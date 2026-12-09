@@ -60,8 +60,7 @@ def movie_image(db, id: int):
     if not movie:
         return None
     
-    glossary: dict = {"image": change_to_base64(movie.image_data)}
-    return glossary
+    return movie.image_data
 
 
 def _get_first_data(db, value: int, table, column: str = "id", type: bool = False):

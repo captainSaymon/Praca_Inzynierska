@@ -1,7 +1,9 @@
 from sqlalchemy.orm import Session
 from typing import Optional, Annotated
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, BackgroundTasks, Query, status
+from fastapi import FastAPI, Depends, BackgroundTasks, Query, status, Response, Cookie
+
+from config import url_movie_ids, url_person_ids, api_key, url_movie_details, url_person_details, url_genre_ids, url_image
 
 from database.connect.connect import Base, engine, get_db
 from functions.download.dataID import download_clean_data_id
@@ -10,20 +12,20 @@ from functions.basic import current_date
 from functions.download.dataDetails import get_data
 from functions.download.image import get_images
 from functions.pages.data import movie_pages
-from functions.info.person import person_data, person_image
-from functions.info.movie import movie_data, movie_image
+from functions.info.person import person_data, person_image # DO OPTYMALIZACJI
+from functions.info.movie import movie_data, movie_image # DO OPTYMALIZACJI
 from functions.search.data import search_data
-from functions.user.movie.action.rating import search_rating, search_all_rating, create_rating
-from functions.user.user import register, login, edit, delete, get_user
-from functions.user.movie.action.review import create_review, search_all_review, search_review, edit_review, delete_review
-from config import url_movie_ids, url_person_ids, api_key, url_movie_details, url_person_details, url_genre_ids, url_image
+from functions.user.movie.action.rating import search_rating, search_all_rating, create_rating # DO OPTYMALIZACJI
+from functions.user.user import register, login, edit, delete, get_user, create_refresh_token # DO OPTYMALIZACJI
+from functions.user.movie.action.review import create_review, search_all_review, search_review, edit_review, delete_review # DO OPTYMALIZACJI
+from functions.security.token import get_id_from_token
+from functions.user.movie.lists.watchlist import Watchlist
+from functions.user.movie.lists.favorite import Favorite
+
 from schema.user.search import SearchSchema
 from schema.movie.rating import RatingResponseDetailsSchema, RatingCreateDetailsSchema, RatingAllResponseDetailsSchema
 from schema.user.user import UserRegisterDetailsSchema, UsersResponseDetailsSchema, UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema
 from schema.user.review import ReviewResponseDetailsSchema, ReviewAllResponseDetailsSchema, ReviewCreateDetailsSchema, ReviewEditDetailsSchema
-from functions.security.token import get_id_from_token
-from functions.user.movie.lists.watchlist import Watchlist
-from functions.user.movie.lists.favorite import Favorite
 
 
 
@@ -133,21 +135,34 @@ def search(q: Optional[str] = Query(None), db: Session = Depends(get_db)):
 
 # REJESTRACJA
 @app.post("/user/register", status_code=status.HTTP_201_CREATED)
-def register_user(data: UserRegisterDetailsSchema, db: Session = Depends(get_db)):
+def register_user(data: UserRegisterDetailsSchema, response: Response, db: Session = Depends(get_db)):
     print(f"[REGISTER USER]")
-    return register(db, data)
+    return register(db, data, response)
 
 
 # LOGOWANIE
 @app.post("/user/login", status_code=status.HTTP_200_OK)
-def login_user(data: UserLoginDetailsSchema, db: Session = Depends(get_db)):
+def login_user(data: UserLoginDetailsSchema, response: Response, db: Session = Depends(get_db)):
     print(f"[LOGIN USER]")
-    return login(db, data)
+    return login(db, data, response)
+
+
+# WYLOGOWANIE
+@app.post("/user/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout_user(response: Response):
+    response.delete_cookie(key="refresh_token", path="/user")
+
+
+# PRZEDLUZENIE TOKENU
+@app.post("/user/refresh/token", status_code=status.HTTP_200_OK)
+def refresh_user_token(refresh_token: str | None = Cookie(default=None), db: Session = Depends(get_db)):
+    print(f"[REFRESH TOKEN]")
+    return create_refresh_token(db, refresh_token)
 
 
 # DANE UZYTKOWNIKA
 @app.get("/user/{id}", status_code=status.HTTP_200_OK)
-def login_user(id: int, db: Session = Depends(get_db)):
+def user_data(id: int, db: Session = Depends(get_db)):
     print(f"[LOGIN DATA]")
     return get_user(db, id)
 
@@ -164,7 +179,6 @@ def edit_user(data: UsersUpdateDetailsSchema, id: Annotated[int, Depends(get_id_
 def delete_user(id: Annotated[int, Depends(get_id_from_token)], data: UserDeleteDetailsSchema, db: Session = Depends(get_db)):
     print(f"[DELETE USER]")
     delete(db, id, data)
-
 
 
 
@@ -194,7 +208,7 @@ def get_all_user_movie_rating(id_user: Annotated[int, Depends(get_id_from_token)
 
 # POBIERANIE WSZYSTKICH OCEN UZYTKOWNIKA PROFIL PUBLICZNY
 @app.get("/user/{id}/all/rating/movie", response_model=RatingAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
-def get_all_user_movie_rating(id: int, db: Session = Depends(get_db)):
+def get_all_user_movie_rating_by_id(id: int, db: Session = Depends(get_db)):
     print(f"[SEARCH ALL RATING]")
     ratings = search_all_rating(db, id)
     return {"rates": ratings}
@@ -228,7 +242,7 @@ def get_all_user_movie_reviews(id_user: Annotated[int, Depends(get_id_from_token
 
 # POBIERANIE WSZYSTKICH RECENZJI UZYTKOWNIKA PROFIL PUBLICZNY
 @app.get("/user/{id}/all/reviews/movie", response_model=ReviewAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
-def get_all_user_movie_reviews(id: int, db: Session = Depends(get_db)):
+def get_all_user_movie_reviews_by_id(id: int, db: Session = Depends(get_db)):
     print(f"[SEARCH ALL REVIEW]")
     reviews = search_all_review(db, id)
     return {"reviews": reviews}
@@ -263,7 +277,7 @@ def get_list_watchlist(id_user: Annotated[int, Depends(get_id_from_token)], db: 
 
 # POBRANIE ELEMENTOW LISTY DO OBEJRZENIA PROFIL PUBLICZNY
 @app.get("/user/{id}/list/watchlist", status_code=status.HTTP_200_OK)
-def get_list_watchlist(id: int, db: Session = Depends(get_db)):
+def get_list_watchlist_by_id(id: int, db: Session = Depends(get_db)):
     print(f"[WATCHLIST]")
     watchlist = Watchlist(db=db, id_user=id)
     return watchlist.get_list()
@@ -295,7 +309,7 @@ def get_list_favorite(id_user: Annotated[int, Depends(get_id_from_token)], db: S
 
 # POBRANIE ELEMENTOW LISTY ULUBIONE
 @app.get("/user/{id}/list/favorite", status_code=status.HTTP_200_OK)
-def get_list_favorite(id: int, db: Session = Depends(get_db)):
+def get_list_favorite_by_id(id: int, db: Session = Depends(get_db)):
     print(f"[FAVORITE]")
     favorite = Favorite(db=db, id_user=id)
     return favorite.get_list()

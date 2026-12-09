@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from typing import Optional, Annotated
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, BackgroundTasks, Query, status, Response, Cookie
+from fastapi import FastAPI, Depends, BackgroundTasks, Query, status, Response, Cookie, UploadFile, File
 
 from config import url_movie_ids, url_person_ids, api_key, url_movie_details, url_person_details, url_genre_ids, url_image
 
@@ -19,6 +19,7 @@ from functions.user.movie.action.rating import search_rating, search_all_rating,
 from functions.user.user import register, login, edit, delete, get_user, create_refresh_token # DO OPTYMALIZACJI
 from functions.user.movie.action.review import create_review, search_all_review, search_review, edit_review, delete_review # DO OPTYMALIZACJI
 from functions.security.token import get_id_from_token
+from functions.user.profile_image import ProfileImage
 from functions.user.movie.lists.watchlist import Watchlist
 from functions.user.movie.lists.favorite import Favorite
 
@@ -179,6 +180,44 @@ def edit_user(data: UsersUpdateDetailsSchema, id: Annotated[int, Depends(get_id_
 def delete_user(id: Annotated[int, Depends(get_id_from_token)], data: UserDeleteDetailsSchema, db: Session = Depends(get_db)):
     print(f"[DELETE USER]")
     delete(db, id, data)
+
+
+# DODAWANIE OBRAZU PROFILU UZYTKOWNIKA
+@app.post("/user/create/profile/image", status_code=status.HTTP_201_CREATED)
+async def create_profile_image(id: Annotated[int, Depends(get_id_from_token)], image: Annotated[UploadFile, File(...)], db: Session = Depends(get_db)):
+    print(f"[CREATE PROFILE IMAGE]")
+    profileImage = ProfileImage(db, id, image)
+    await profileImage.prepare_image()
+    saved = profileImage.create_profile_image()
+    return {"status": "obraz zapisany", "type_data": saved.type_data}
+
+
+# POBIERANIE OBRAZU PROFILU UZYTKOWNIKA PRZEZ ID
+@app.get("/user/{id}/profile/image", status_code=status.HTTP_200_OK)
+def get_profile_image_by_id(id: int, db: Session = Depends(get_db)):
+    print(f"[GET PROFILE IMAGE]")
+    profileImage = ProfileImage(db, id)
+    image = profileImage.get_profile_image()
+    return Response(content=image.image_data, media_type="image/jpeg")
+
+
+# POBIERANIE OBRAZU PROFILU UZYTKOWNIKA
+@app.get("/user/profile/image", status_code=status.HTTP_200_OK)
+def get_profile_image(id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
+    print(f"[GET PROFILE IMAGE]")
+    profileImage = ProfileImage(db, id)
+    image = profileImage.get_profile_image()
+    return Response(content=image.image_data, media_type="image/jpeg")
+
+
+# POBIERANIE OBRAZU PROFILU UZYTKOWNIKA PRZEZ ID
+@app.patch("/user/edit/profile/image", status_code=status.HTTP_202_ACCEPTED)
+async def edit_profile_image(id: Annotated[int, Depends(get_id_from_token)], image: Annotated[UploadFile, File(...)], db: Session = Depends(get_db)):
+    print(f"[EDIT PROFILE IMAGE]")
+    profileImage = ProfileImage(db, id, image)
+    await profileImage.prepare_image()
+    edited = profileImage.edit_profile_image()
+    return {"status": "obraz edytowany", "type_data": edited.type_data}
 
 
 

@@ -92,7 +92,7 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.movieproduction (
 
 CREATE TABLE IF NOT EXISTS MovieCheckDataBase.images (
     id INTEGER NOT NULL,
-    type_data VARCHAR(16) NOT NULL CHECK (type_data IN ('movie', 'person')),
+    type_data VARCHAR(16) NOT NULL CHECK (type_data IN ('movie', 'person', 'user')),
     image_data BYTEA,
 
     PRIMARY KEY (id, type_data)

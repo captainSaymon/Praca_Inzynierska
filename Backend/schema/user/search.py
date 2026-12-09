@@ -7,7 +7,6 @@ class MovieShortSearchSchema(BaseModel):
     id: int
     title: str
     release_date: date
-    poster_path: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -15,8 +14,13 @@ class MovieShortSearchSchema(BaseModel):
 class PersonShortSearchSchema(BaseModel):
     id: int
     name: str
-    profile_path: Optional[str] = None
-    birthday: Optional[date] = None
+
+    class Config:
+        from_attributes = True
+
+class UserShortSearchSchema(BaseModel):
+    id: int
+    nickname: str
 
     class Config:
         from_attributes = True
@@ -24,3 +28,4 @@ class PersonShortSearchSchema(BaseModel):
 class SearchSchema(BaseModel):
     movie: List[MovieShortSearchSchema] = []
     person: List[PersonShortSearchSchema] = []
+    user: List[UserShortSearchSchema] = []

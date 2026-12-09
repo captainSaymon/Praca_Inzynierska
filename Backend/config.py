@@ -21,3 +21,8 @@ url_genre_ids = 'https://api.themoviedb.org/3/genre/movie/list'
 url_image = 'https://image.tmdb.org/t/p/w500'
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
+
+
+# KONFIGURACJA PLIKU OBRAZU UZYTKOWNIKA
+ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
+MAX_SIZE_BYTES = 5 * 1024 * 1024

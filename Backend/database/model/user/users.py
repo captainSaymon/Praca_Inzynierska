@@ -13,6 +13,7 @@ class UsersModel(Base):
     birthday = Column(Date, nullable=False)
     gender = Column(Integer, nullable=True)
     name = Column(Text, nullable=True)
+    description = Column(Text, nullable=True)
 
     @property
     def check_is_adult(self):

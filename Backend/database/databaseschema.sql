@@ -110,7 +110,8 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.users (
 	password TEXT NOT NULL,
 	birthday DATE NOT NULL,
 	gender INT,
-	name TEXT
+	name TEXT,
+	description VARCHAR(500) DEFAULT NULL
 );
 
 CREATE TABLE IF NOT EXISTS MovieCheckDataBase.rating (

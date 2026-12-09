@@ -68,7 +68,7 @@ def _set_cookie_refresh_token(refresh_token, response):
 # DANE UZYTKOWNIKA
 def get_user(db: Session, id: int):
     # sprawdzanie czy nazwa uzytkwonika jest w bazie
-    user = db.execute(select(UsersModel).options(load_only(UsersModel.id, UsersModel.name, UsersModel.nickname, UsersModel.birthday, UsersModel.gender))
+    user = db.execute(select(UsersModel).options(load_only(UsersModel.id, UsersModel.name, UsersModel.nickname, UsersModel.birthday, UsersModel.gender, UsersModel.description))
                       .where(UsersModel.id == id)).scalar_one_or_none()
 
     if not user:

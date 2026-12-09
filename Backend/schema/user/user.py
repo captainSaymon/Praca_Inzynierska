@@ -11,6 +11,7 @@ class UsersResponseDetailsSchema(BaseModel):
     birthday: date
     gender: Optional[int] = None
     name: Optional[str] = None
+    description: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -36,3 +37,4 @@ class UsersUpdateDetailsSchema(BaseModel):
     birthday: Optional[date] = None
     gender: Optional[int] = None
     name: Optional[str] = None
+    description: Optional[str] = None

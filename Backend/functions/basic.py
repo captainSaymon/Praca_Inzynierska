@@ -1,5 +1,7 @@
 import requests
 import base64
+import asyncio
+import httpx
 
 from datetime import datetime
 from sqlalchemy import func, select, inspect
@@ -69,6 +71,45 @@ async def save_data_to_database(db, table, data, skip_checking: bool = False):
     except DataError as e:
         db.rollback() 
         print(f"[ERROR]: {e}")
+        return False
+
+
+# Aktualizacja danych
+async def update_data_in_database(db, table, data):
+    record_id = data.get("id") if isinstance(data, dict) else getattr(data, "id", None)
+
+    if record_id is None:
+        return False
+
+    if hasattr(data, "model_dump"):
+        glossary_data = data.model_dump(exclude_unset=True, exclude_none=True)
+
+    else:
+        raw_data = dict(data)
+        glossary_data = {key: value for key, value in raw_data.items() if value is not None}
+
+    glossary_data.pop("id", None)
+    if not glossary_data:
+        return False
+
+    try:
+        existing = await search_id(record_id, db, table)
+        if not existing:
+            return False
+
+        for key, value in glossary_data.items():
+            if hasattr(existing, key):
+                setattr(existing, key, value)
+
+        db.commit()
+        db.refresh(existing)
+        return True
+
+    except DataError as e:
+        db.rollback()
+        print(f"[ERROR]: {e}")
+        return False
+
 
 
 # szukanie w tabli po id
@@ -97,3 +138,41 @@ def change_to_base64(data):
     raw_bytes: bytes | None = bytes(data) if data is not None else None
     image_base64: str | None = (base64.b64encode(raw_bytes).decode("ascii") if raw_bytes else None)
     return image_base64
+
+
+# Wysłanie zapytania z kluczem API async
+async def send_async_request(client: httpx.AsyncClient, url: str, semaphore: asyncio.Semaphore, params: dict, max_retries: int = 3):
+    async with semaphore:
+        for attempt in range(max_retries):
+            try:
+                if params:
+                    response = await client.get(url, params=params)
+                else:
+                    response = await client.get(url)
+
+                if response.status_code == 200:
+                    response.encoding = "utf-8"
+                    return response
+
+                if response.status_code == 429:
+                    retry_after = float(response.headers.get("Retry-After", 1.5))
+                    await asyncio.sleep(retry_after)
+                    continue
+
+                if response.status_code in (500, 502, 503, 504):
+                    await asyncio.sleep(0.5 * (attempt + 1))
+                    continue
+
+                print(f"[HTTP {response.status_code}] dla {url}")
+                return None
+
+            except httpx.RequestError as e:
+                print(f"[WEB ERROR] próba {attempt + 1}/{max_retries} dla {url}: {e}")
+                await asyncio.sleep(0.5 * (attempt + 1))
+
+            except Exception as e:
+                print(f"[ERROR] dla {url}: {e}")
+                return None
+
+        print(f"[LIMIT] Brak poprawnej odpowiedzi dla {url}")
+        return None

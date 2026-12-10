@@ -1,8 +1,7 @@
 import asyncio
 import httpx
 
-from functions.basic import get_max_id, search_id, read_element, save_data_to_database
-from functions.download.basic import send_async_request
+from functions.basic import get_max_id, search_id, read_element, save_data_to_database, send_async_request, update_data_in_database
 from schema.movie.person import PersonDetailsSchema
 from schema.movie.movie import MovieDetailsSchema
 from database.model.movie.movie import MovieModel
@@ -41,6 +40,14 @@ async def get_data(db, start: bool, api_key, url):
 
         # ID od ktorego pobieramy dane
         start_id = None
+
+
+        # TESTOWE
+        start = None
+        end = 100
+        # TESTOWE
+
+        
         
         if start:
             start_id = get_max_id(db, table_data)
@@ -53,6 +60,14 @@ async def get_data(db, start: bool, api_key, url):
 
             if start_id and start_id > id:
                 continue
+
+
+            # TESTOWE
+            if id > end:
+                print(id)
+                break
+            # TESTOWE
+
 
             url_data = url.format(ID=id)
 
@@ -70,7 +85,12 @@ async def get_data(db, start: bool, api_key, url):
                     if action == 'movie':
                         movie_data = _convert_to_schema_movie(result)
                         await _clean_person_form_list(movie_data, db)
-                        await _save_data(table_data, movie_data, db)
+                        data_result = await _save_data(table_data, movie_data, db)
+                    
+
+                        if not data_result:
+                            await _update_data(db, table_data, movie_data)
+
                         await _save_genre_data(movie_data.genres, movie_data.id, db)
                         await _save_and_create_production_data(movie_data.production, movie_data.id, db)
                         await _save_cast_data(movie_data.cast, movie_data.id, db)
@@ -123,7 +143,7 @@ async def _save_data(table, data, db):
     for key in ("cast", "genres", "production"):
         kwargs.pop(key, None)
 
-    await save_data_to_database(db, table, kwargs)
+    return await save_data_to_database(db, table, kwargs)
 
 
 async def _save_cast_data(cast, id, db):
@@ -163,3 +183,7 @@ async def _save_and_create_production_data(production, id, db):
     }
 
     await save_data_to_database(db, MovieProductionModel, movie_production)
+
+
+async def _update_data(db, table, data):
+    return await update_data_in_database(db, table, data)

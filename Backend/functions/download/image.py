@@ -5,8 +5,7 @@ from sqlalchemy import select
 from database.model.movie.image import ImageModel
 from database.model.movie.movie import MovieModel
 from database.model.movie.person import PersonModel
-from functions.basic import save_data_to_database
-from functions.download.basic import send_async_request
+from functions.basic import save_data_to_database, send_async_request
 
 
 async def get_images(db, url_download_image: str, table: str = 'both'):

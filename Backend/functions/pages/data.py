@@ -3,7 +3,7 @@ from database.model.movie.genre import GenreModel
 from database.model.movie.movie_genres import MovieGenresModel
 from database.model.movie.production import ProductionModel
 from database.model.movie.movie_production import MovieProductionModel
-from functions.info.movie import movie_data
+from functions.info.movie import Movie
 
 from sqlalchemy import exists, extract, or_, select
 
@@ -62,7 +62,8 @@ def _get_all_details(db, movies):
     result = []
 
     for id in movies:
-        result.append(movie_data(db, id))
+        movie = Movie(db, id)
+        result.append(movie.data())
 
     return result 
 

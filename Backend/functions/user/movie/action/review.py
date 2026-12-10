@@ -7,59 +7,69 @@ from schema.user.review import ReviewCreateDetailsSchema, ReviewEditDetailsSchem
 from database.model.user.review import ReviewModel
 
 
+class Review:
+    def __init__(self, db: Session, id_user: int, id_movie: int | None = None, data: ReviewCreateDetailsSchema | None = None, edit_data: ReviewEditDetailsSchema | None = None):
+        self.db = db
+        self.data = data
+        self.id_user = id_user
+        self.edit_data = edit_data
+
+        if data:
+            self.id_movie = data.id_movie
+        else:
+            self.id_movie = id_movie
+
+    def create(self):
+        self._exsist()
+
+        # tworzenie recenzji
+        new_review = ReviewModel(id_user=self.id_user, id_movie=self.id_movie, text_review=self.data.text_review)
+
+        try:
+            self.db.add(new_review)
+            self.db.commit()
+            self.db.refresh(new_review)
+        except IntegrityError:
+            self.db.rollback()
+            raise HTTPException(status_code=404, detail="Nie znaleziono wskazanego filmu/uzytkownika")
 
 
-def create_review(db: Session, data: ReviewCreateDetailsSchema, id: int):
-    search_review(db, id, data.id_movie, check_duplicate=False)
+    def search(self):
+        # sprawdzanie czy dane dwa id sa w bazie
+        return self.db.get(ReviewModel, (self.id_user, self.id_movie))
 
-    # tworzenie recenzji
-    new_review = ReviewModel(id_user=id, id_movie=data.id_movie, text_review=data.text_review)
+    def _not_exsist(self):
+        if self.search():
+            raise HTTPException(status_code=404, detail="Nie ma takiej recenzji")
 
-    try:
-        db.add(new_review)
-        db.commit()
-        db.refresh(new_review)
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(status_code=404, detail="Nie znaleziono wskazanego filmu/uzytkownika")
+    def _exsist(self):
+        if self.search():
+            raise HTTPException(status_code=409, detail="Taka recenzja istnieje")
 
+    def search_all(self):
+        # sprawdzanie czy uzytkwonika dal jakas recenzje
+        reviews = self.db.execute(select(ReviewModel).where((ReviewModel.id_user == self.id_user))).scalars().all()
 
-def search_review(db: Session, id_user: int, id_movie: int, check_duplicate: bool = True):
-    # sprawdzanie czy dane dwa id sa w bazie
-    review = db.get(ReviewModel, (id_user, id_movie))
+        if not reviews:
+            raise HTTPException(status_code=404, detail="Użytkownik nie posaida żadnych recenzji")
 
-    if not review and check_duplicate:
-        raise HTTPException(status_code=404, detail="Nie ma takiej recenzji")
-    elif review and not check_duplicate:
-        raise HTTPException(status_code=400, detail="Taka recenzja istnieje")
-
-    return review
+        return reviews
 
 
-def search_all_review(db: Session, id_user: int):
-    # sprawdzanie czy uzytkwonika dal jakas recenzje
-    reviews = db.execute(select(ReviewModel).where((ReviewModel.id_user == id_user))).scalars().all()
+    def edit(self):
+        review = self.search()
 
-    if not reviews:
-        raise HTTPException(status_code=404, detail="Użytkownik nie posaida żadnych recenzji")
-
-    return reviews
-
-
-def edit_review(db: Session, id_user: int, id_movie: int, data: ReviewEditDetailsSchema):
-    review = search_review(db, id_user, id_movie)
-
-    review.text_review = data.text_review
-    db.commit()
-    db.refresh(review)
-    return review
+        review.text_review = self.edit_data.text_review
+        self.db.commit()
+        self.db.refresh(review)
+        return review
 
 
-def delete_review(db: Session, id_user: int, id_movie: int):
-    review = db.execute(select(ReviewModel).where(ReviewModel.id_user == id_user, ReviewModel.id_movie == id_movie)).scalars().first()
+    def delete(self):
+        review = self.db.execute(select(ReviewModel).where(ReviewModel.id_user == self.id_user, ReviewModel.id_movie == self.id_movie)).scalars().first()
 
-    if not review:
-        raise HTTPException(status_code=404, detail="Nie istnieje taka recenzja")
+        if not review:
+            raise HTTPException(status_code=404, detail="Nie istnieje taka recenzja")
 
-    db.delete(review)
-    db.commit()
+        self.db.delete(review)
+        self.db.commit()

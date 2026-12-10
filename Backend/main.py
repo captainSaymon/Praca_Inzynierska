@@ -16,7 +16,7 @@ from functions.info.person import Person
 from functions.info.movie import Movie
 from functions.search.data import search_data
 from functions.user.movie.action.rating import Rating
-from functions.user.user import register, login, edit, delete, get_user, create_refresh_token # DO OPTYMALIZACJI
+from functions.user.user import User
 from functions.user.movie.action.review import Review
 from functions.security.token import get_id_from_token
 from functions.user.profile_image import ProfileImage
@@ -146,14 +146,16 @@ def search(q: Optional[str] = Query(None), db: Session = Depends(get_db)):
 @app.post("/user/register", status_code=status.HTTP_201_CREATED)
 def register_user(data: UserRegisterDetailsSchema, response: Response, db: Session = Depends(get_db)):
     print(f"[REGISTER USER]")
-    return register(db, data, response)
+    user = User(db=db, data=data, response=response)
+    return user.register()
 
 
 # LOGOWANIE
 @app.post("/user/login", status_code=status.HTTP_200_OK)
 def login_user(data: UserLoginDetailsSchema, response: Response, db: Session = Depends(get_db)):
     print(f"[LOGIN USER]")
-    return login(db, data, response)
+    user = User(db=db, data=data, response=response)
+    return user.login()
 
 
 # WYLOGOWANIE
@@ -166,28 +168,32 @@ def logout_user(response: Response):
 @app.post("/user/refresh/token", status_code=status.HTTP_200_OK)
 def refresh_user_token(refresh_token: str | None = Cookie(default=None), db: Session = Depends(get_db)):
     print(f"[REFRESH TOKEN]")
-    return create_refresh_token(db, refresh_token)
+    user = User(db=db, refresh_token=refresh_token)
+    return user.create_refresh_token()
 
 
 # DANE UZYTKOWNIKA
 @app.get("/user/{id}", status_code=status.HTTP_200_OK)
 def user_data(id: int, db: Session = Depends(get_db)):
     print(f"[LOGIN DATA]")
-    return get_user(db, id)
+    user = User(db=db, id=id)
+    return user.get_user()
 
 
 # EDYCJA UZYTKOWNIKA
 @app.patch("/user/edit", response_model=UsersResponseDetailsSchema, status_code=status.HTTP_202_ACCEPTED)
 def edit_user(data: UsersUpdateDetailsSchema, id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
     print(f"[EDIT USER]")
-    return edit(db, data, id)
+    user = User(db=db, data=data, id=id)
+    return user.edit()
 
 
 # USUWANIE UZYTKOWNIKA
 @app.delete("/user/delete", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user(id: Annotated[int, Depends(get_id_from_token)], data: UserDeleteDetailsSchema, db: Session = Depends(get_db)):
     print(f"[DELETE USER]")
-    delete(db, id, data)
+    user = User(db=db, id=id, data=data)
+    user.delete()
 
 
 # DODAWANIE OBRAZU PROFILU UZYTKOWNIKA

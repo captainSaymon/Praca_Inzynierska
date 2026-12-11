@@ -61,6 +61,7 @@ async def get_array_person_id(popularity: int | None = 1, start: bool | None = T
     return {"message": "Rozpoczęto pobieranie"}
 
 
+@app.get("/update/genre/id")
 @app.get("/create/genre/id")
 async def get_array_genre_id(db: Session = Depends(get_db)):
     await download_genre_data_id(db, url_genre_ids, key=api_key)
@@ -73,6 +74,7 @@ async def create_all_images(background_tasks: BackgroundTasks, db: Session = Dep
     return {"message": "Rozpoczęto pobieranie"}
 
 
+@app.get("/update/movie/data")
 @app.get("/save/movie/data")
 def save_movie_data_to_database(background_tasks: BackgroundTasks, db: Session = Depends(get_db), start: bool | None = True):
     background_tasks.add_task(get_data, db=db, start=start, api_key=api_key, url=url_movie_details)
@@ -80,6 +82,7 @@ def save_movie_data_to_database(background_tasks: BackgroundTasks, db: Session =
     return {"message": "Rozpoczęto pobieranie"}
 
 
+@app.get("/update/person/data")
 @app.get("/save/person/data")
 def save_person_data_to_database(background_tasks: BackgroundTasks, db: Session = Depends(get_db), start: bool | None = True):
     background_tasks.add_task(get_data, db=db, start=start, api_key=api_key, url=url_person_details)

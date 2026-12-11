@@ -31,9 +31,10 @@ class BasicMetods:
 
     # Wysłanie zapytania z kluczem API
     @classmethod
-    def send_request_with_key(self, url, key):
-        params_api_key = {"api_key": key}
-        return self.send_request(url, params=params_api_key)
+    def send_request_with_key(self, url, key, params: dict | None = None):
+        params = dict(params) if params else {}
+        params["api_key"] = key
+        return self.send_request(url, params=params)
 
 
 
@@ -67,10 +68,10 @@ class BasicMetods:
 
     # Zapis danych do bazy danych
     @classmethod
-    async def save_data_to_database(self, db, table, data, skip_checking: bool = False):
+    async def save_data_to_database(self, db, table, data):
         data_dict = (data.model_dump() if hasattr(data, "model_dump") else dict(data))
         
-        if await self.check_existing(db, table, data_dict) and not skip_checking:
+        if await self.check_existing(db, table, data_dict):
             return False
 
         try:

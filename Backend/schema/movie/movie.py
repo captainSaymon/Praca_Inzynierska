@@ -11,11 +11,9 @@ class Item(BaseModel):
 class CastMemberItem(BaseModel):
     id: int
     name: str
-    role_type: Optional[str] = None
     character: Optional[str] = None
     department: Optional[str] = None
-    job: Optional[str] = None
-    credit_order: Optional[int] = Field(default=None, alias="credit_order")
+    order: Optional[int] = Field(default=None, alias="credit_order")
 
     model_config = ConfigDict(populate_by_name=True)
 

@@ -26,32 +26,48 @@ class BasicDownlaodFunctions:
 
     # zapis nowych danych, usuwanie danych ktorych w nowych nie ma oraz aktualziacja zmian danych
     @classmethod
-    async def set_data_or_delete_old_or_update(self, data, id, db, movie_element_table, element_schema, main_column_name):
+    async def set_data_or_delete_old_or_update(self, data, id, db, movie_element_table, element_schema, main_column_name, extra_fields: dict | None = None):
         saved_data = await BasicMetods.get_all_data_by_id(db, movie_element_table, id, "id_movie")
         origin = []
+        extra_fields = extra_fields or {}
+
         for el in saved_data:
-            new_el = element_schema(**{main_column_name: getattr(el, main_column_name), "id_movie": el.id_movie})
-            origin.append(new_el)
+            new_el = {main_column_name: getattr(el, main_column_name), "id_movie": el.id_movie}
+            new_el = await self._add_extra_fields(extra_fields, el, new_el)
+
+            origin.append(element_schema(**new_el))
 
         new_data = []
         for el in data:
-            new_el = element_schema(**{main_column_name: el.id, "id_movie": id})
-            new_data.append(new_el)
+            new_el = {main_column_name: el.id, "id_movie": id}
+            new_el = await self._add_extra_fields(extra_fields, el, new_el)
+
+            new_data.append(element_schema(**new_el))
 
         add = await self._check_diff_arrays(new_data, origin)
         delete = await self._check_diff_arrays(origin, new_data)
-
-        if add:
-            for el in add:
-                await BasicMetods.save_data_to_database(db, movie_element_table, el)
+        print(f"ADD: {add} \nDELETE: {delete}\n")
 
         if delete:
             for el in delete:
                 await BasicMetods.delete_data(db, movie_element_table, "id_movie", main_column_name, el.id_movie, getattr(el, main_column_name))    
 
+        if add:
+            for el in add:
+                await BasicMetods.save_data_to_database(db, movie_element_table, el)
+
     @staticmethod
     async def _check_diff_arrays(first, second):
         return [item for item in first if item not in second]
+
+    @staticmethod
+    async def _add_extra_fields(fields, element, result):
+        for field_name, value in fields.items():
+            if hasattr(element, value):
+                result[field_name] = getattr(element, value, None)
+            else:
+                result[field_name] = getattr(element, field_name, None)
+        return result
 
 
 

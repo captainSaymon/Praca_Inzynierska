@@ -103,6 +103,9 @@ class BasicMetods:
             glossary_data = {key: value for key, value in raw_data.items() if value is not None}
 
         glossary_data.pop(id_data, None)
+        glossary_data.pop("moviecheck_sum", None)
+        glossary_data.pop("moviecheck_count", None)
+        
         if not glossary_data:
             return False
 

@@ -44,15 +44,7 @@ async def get_data(db, start: bool, api_key, url):
             return {"[ERROR]": "zla nazwa"}
 
         # ID od ktorego pobieramy dane
-        start_id = None
-
-
-        # TESTOWE
-        start = None
-        end = 10
-        # TESTOWE
-
-        
+        start_id = None     
         
         if start:
             start_id = BasicMetods.get_max_id(db, table_data)
@@ -65,14 +57,6 @@ async def get_data(db, start: bool, api_key, url):
 
             if start_id and start_id > id:
                 continue
-
-
-            # TESTOWE
-            if id > end:
-                print(id)
-                break
-            # TESTOWE
-
 
             url_data = url.format(ID=id)
 
@@ -118,9 +102,12 @@ async def get_data(db, start: bool, api_key, url):
 
 # AKTORZY I TWORCY
 async def _save_cast_data(cast, id, db):
+    extra = {"character": "character", "department": "department", "credit_order": "order"}
     for person in cast:
-        data = CastSchema(id_person=person.id, id_movie=id, character=person.character, department=person.department, credit_order=person.credit_order)
-        await BasicMetods.save_data_to_database(db, CastModel, data)
+        if person.character and not person.department:
+            person.department = 'Actor'
+
+    await BasicDownlaodFunctions.set_data_or_delete_old_or_update(cast, id, db, CastModel, CastSchema, "id_person", extra)
 
 
 

@@ -18,8 +18,7 @@ from functions.download.basic import BasicDownlaodFunctions
 
 
 
-
-# pobieranie danych o filmach
+# POBEIRANIE DANYCH O PERSON I MOVIE
 async def get_data(db, start: bool, api_key, url):
     number_limits: int = 30
     limits = httpx.Limits(max_keepalive_connections=number_limits, max_connections=100)
@@ -72,20 +71,10 @@ async def get_data(db, start: bool, api_key, url):
                     result = response.json()
 
                     if action == 'movie':
-                        movie_data = BasicMetods.convert_to_schema(result, MovieDetailsSchema)
-                        await BasicDownlaodFunctions.clean_person_form_list(movie_data, db)
-                        is_exist_movie = await BasicDownlaodFunctions.save_data(MovieModel, movie_data, db)
+                        await _movie_data(result, MovieModel, db)
 
-                        if not is_exist_movie:
-                            await BasicDownlaodFunctions.update_data(db, table_data, movie_data)
-
-                        await _save_genre_data(movie_data.genres, movie_data.id, db)
-                        await _save_and_create_production_data(movie_data.production, movie_data.id, db)
-                        await _save_cast_data(movie_data.cast, movie_data.id, db)
-                        
                     elif action == 'person':
-                        person_data = BasicMetods.convert_to_schema(result, PersonDetailsSchema)
-                        await BasicDownlaodFunctions.save_data(table_data, person_data, db)
+                        await _person_data(result, PersonModel, db)
 
                     else:
                         print({'ERROR': 'Nie ma danych do wyszukania'})
@@ -97,6 +86,28 @@ async def get_data(db, start: bool, api_key, url):
                 print(f"[ERROR] {item_id}: {e}")
 
 
+
+
+
+
+# INSTRUKCJE DLA FILMOW
+async def _movie_data(result, table, db):
+    data = BasicMetods.convert_to_schema(result, MovieDetailsSchema)
+    await BasicDownlaodFunctions.clean_person_form_list(data, db)
+    is_exist_movie = await BasicDownlaodFunctions.save_data(MovieModel, data, db)
+
+    if not is_exist_movie:
+        await BasicDownlaodFunctions.update_data(db, table, data)
+
+    await _save_genre_data(data.genres, data.id, db)
+    await _save_and_create_production_data(data.production, data.id, db)
+    await _save_cast_data(data.cast, data.id, db)
+
+
+# INSTRUKCJE DLA PERSON
+async def _person_data(result, table, db):
+    data = BasicMetods.convert_to_schema(result, PersonDetailsSchema)
+    await BasicDownlaodFunctions.save_data(table, data, db)
 
 
 

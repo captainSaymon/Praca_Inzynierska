@@ -1,10 +1,11 @@
 import asyncio
 import httpx
 
-from functions.basic import get_max_id, search_id, read_element, save_data_to_database, send_async_request, update_data_in_database, delete_data, get_all_data_by_id
+from functions.basic import get_max_id, search_id, read_element, save_data_to_database, send_async_request, update_data_in_database, delete_data, get_all_data_by_id, check_existing
 from schema.movie.person import PersonDetailsSchema
 from schema.movie.movie import MovieDetailsSchema
 from schema.movie.genre import MovieGenres
+from schema.movie.production import ProductionSchema, MovieProductions
 from database.model.movie.movie import MovieModel
 from database.model.movie.person import PersonModel
 from database.model.movie.model import ArrayMovie, ArrayPerson
@@ -84,9 +85,9 @@ async def get_data(db, start: bool, api_key, url):
                     result = response.json()
 
                     if action == 'movie':
-                        movie_data = _convert_to_schema_movie(result)
+                        movie_data = _convert_to_schema(result, MovieDetailsSchema)
                         await _clean_person_form_list(movie_data, db)
-                        is_exist_movie = await _save_data(table_data, movie_data, db)
+                        is_exist_movie = await _save_data(MovieModel, movie_data, db)
 
                         if not is_exist_movie:
                             await _update_data(db, table_data, movie_data)
@@ -96,7 +97,7 @@ async def get_data(db, start: bool, api_key, url):
                         await _save_cast_data(movie_data.cast, movie_data.id, db)
                         
                     elif action == 'person':
-                        person_data = _convert_to_schema_person(result)
+                        person_data = _convert_to_schema(result, PersonDetailsSchema)
                         await _save_data(table_data, person_data, db)
 
                     else:
@@ -128,13 +129,8 @@ async def _clean_array_by_id(array, db, table):
     
 
 # konwersja 
-def _convert_to_schema_movie(data):
-    return MovieDetailsSchema.model_validate(data)
-
-
-# konwersja
-def _convert_to_schema_person(data):
-    return PersonDetailsSchema.model_validate(data)
+def _convert_to_schema(data, schema):
+    return schema.model_validate(data, from_attributes=True)
 
 
 # zapis danych do bazy
@@ -189,20 +185,19 @@ async def _check_diff_arrays(first, second):
 
 
 async def _save_and_create_production_data(production, id, db):
-    add_production = {
-        "id": production.id,
-        "name": production.name,
-    }
+    add_production = ProductionSchema(id=production.id, name=production.name)
+    is_exist = await save_data_to_database(db, ProductionModel, add_production)
 
-    await save_data_to_database(db, ProductionModel, add_production)
+    if not is_exist:
+        existing_production = await check_existing(db, ProductionModel, add_production.model_dump())
+        existing_production = _convert_to_schema(existing_production, ProductionSchema)
+
+        if existing_production != add_production:
+            await _update_data(db, ProductionModel, add_production)
     
-    movie_production = {
-        "id_production": production.id,
-        "id_movie": id,
-    }
-
+    movie_production = MovieProductions(id_production=production.id, id_movie=id)
     await save_data_to_database(db, MovieProductionModel, movie_production)
 
 
-async def _update_data(db, table, data):
-    return await update_data_in_database(db, table, data)
+async def _update_data(db, table, data, id_name: str = "id"):
+    return await update_data_in_database(db, table, data, id_data = id_name)

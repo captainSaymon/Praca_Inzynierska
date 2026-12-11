@@ -42,14 +42,14 @@ def get_max_id(db, table):
 async def check_existing(db, table, data):
     if hasattr(table, "id") and data.get("id") is not None:
         existing_element = await search_id(data.get("id"), db, table)
-        return bool(existing_element)
+        return existing_element
 
     pk_columns = [col.key for col in inspect(table).primary_key]
     
     if pk_columns and all(data.get(col) is not None for col in pk_columns):
         filters = {col: data[col] for col in pk_columns}
         existing_element = db.query(table).filter_by(**filters).first()
-        return bool(existing_element)
+        return existing_element
 
     return False
 
@@ -75,8 +75,8 @@ async def save_data_to_database(db, table, data, skip_checking: bool = False):
 
 
 # Aktualizacja danych
-async def update_data_in_database(db, table, data):
-    record_id = data.get("id") if isinstance(data, dict) else getattr(data, "id", None)
+async def update_data_in_database(db, table, data, id_data: str = "id"):
+    record_id = data.get(id_data) if isinstance(data, dict) else getattr(data, id_data, None)
 
     if record_id is None:
         return False
@@ -88,7 +88,7 @@ async def update_data_in_database(db, table, data):
         raw_data = dict(data)
         glossary_data = {key: value for key, value in raw_data.items() if value is not None}
 
-    glossary_data.pop("id", None)
+    glossary_data.pop(id_data, None)
     if not glossary_data:
         return False
 
@@ -107,7 +107,7 @@ async def update_data_in_database(db, table, data):
 
     except DataError as e:
         db.rollback()
-        print(f"[ERROR]: {e}")
+        print(f"[ERROR UPDATE]: {e}")
         return False
 
 

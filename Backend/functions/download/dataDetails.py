@@ -107,7 +107,10 @@ async def _movie_data(result, table, db):
 # INSTRUKCJE DLA PERSON
 async def _person_data(result, table, db):
     data = BasicMetods.convert_to_schema(result, PersonDetailsSchema)
-    await BasicDownlaodFunctions.save_data(table, data, db)
+    is_exist_person = await BasicDownlaodFunctions.save_data(table, data, db)
+
+    if not is_exist_person:
+        await BasicDownlaodFunctions.update_data(db, table, data)
 
 
 

@@ -4,7 +4,7 @@ import asyncio
 import httpx
 
 from datetime import datetime
-from sqlalchemy import func, select, inspect
+from sqlalchemy import func, select, inspect, delete
 from sqlalchemy.exc import DataError
 
 
@@ -110,6 +110,27 @@ async def update_data_in_database(db, table, data):
         print(f"[ERROR]: {e}")
         return False
 
+
+# Pobranie wsyztskich wartosci po danym id z tabeli
+async def get_all_data_by_id(db, table, id, column):
+    col = await _refract_colmn_to_obj(table, column)
+
+    data = db.execute(select(table).filter(col == id))
+    return data.scalars().all()
+
+
+# usuniecie danych z tabeli
+async def delete_data(db, table, first_column, other_column, first_id, other_id):
+    first_col = await _refract_colmn_to_obj(table, first_column)
+    other_col = await _refract_colmn_to_obj(table, other_column)
+
+    data = db.execute(delete(table).where(first_col == first_id, other_col == other_id))
+    db.commit()
+    return data.rowcount
+
+# zmiana z str na obiekt kolumny modelu
+async def _refract_colmn_to_obj(table, column):
+    return getattr(table, column) if isinstance(column, str) else column
 
 
 # szukanie w tabli po id

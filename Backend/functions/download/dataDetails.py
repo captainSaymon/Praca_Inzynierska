@@ -1,9 +1,10 @@
 import asyncio
 import httpx
 
-from functions.basic import get_max_id, search_id, read_element, save_data_to_database, send_async_request, update_data_in_database
+from functions.basic import get_max_id, search_id, read_element, save_data_to_database, send_async_request, update_data_in_database, delete_data, get_all_data_by_id
 from schema.movie.person import PersonDetailsSchema
 from schema.movie.movie import MovieDetailsSchema
+from schema.movie.genre import MovieGenres
 from database.model.movie.movie import MovieModel
 from database.model.movie.person import PersonModel
 from database.model.movie.model import ArrayMovie, ArrayPerson
@@ -44,7 +45,7 @@ async def get_data(db, start: bool, api_key, url):
 
         # TESTOWE
         start = None
-        end = 100
+        end = 10
         # TESTOWE
 
         
@@ -85,10 +86,9 @@ async def get_data(db, start: bool, api_key, url):
                     if action == 'movie':
                         movie_data = _convert_to_schema_movie(result)
                         await _clean_person_form_list(movie_data, db)
-                        data_result = await _save_data(table_data, movie_data, db)
-                    
+                        is_exist_movie = await _save_data(table_data, movie_data, db)
 
-                        if not data_result:
+                        if not is_exist_movie:
                             await _update_data(db, table_data, movie_data)
 
                         await _save_genre_data(movie_data.genres, movie_data.id, db)
@@ -160,13 +160,32 @@ async def _save_cast_data(cast, id, db):
 
 
 async def _save_genre_data(genres, id, db):
-    for genre in genres:
-        row_data = {
-            "id_genre": genre.id,
-            "id_movie": id,
-        }
+    saved_data = await get_all_data_by_id(db, MovieGenresModel, id, "id_movie")
+    origin_genres = []
+    for el in saved_data:
+        origin = MovieGenres(id_genre=el.id_genre, id_movie=el.id_movie)
+        origin_genres.append(origin)
 
-        await save_data_to_database(db, MovieGenresModel, row_data)
+    new_genres = []
+    for genre in genres:
+        new_genre = MovieGenres(id_genre=genre.id, id_movie=id)
+        new_genres.append(new_genre)
+
+    add = await _check_diff_arrays(new_genres, origin_genres)
+    delete = await _check_diff_arrays(origin_genres, new_genres)
+
+    if add:
+        for el in add:
+            await save_data_to_database(db, MovieGenresModel, el)
+
+    if delete:
+        for el in delete:
+            await delete_data(db, MovieGenresModel, "id_movie", "id_genre", el.id_movie, el.id_genre)    
+
+
+async def _check_diff_arrays(first, second):
+    return [item for item in first if item not in second]
+
 
 
 async def _save_and_create_production_data(production, id, db):

@@ -4,6 +4,7 @@ import gzip
 from database.model.movie.model import ArrayMovie, ArrayPerson
 from functions.tools.cleaningID import CleanerID
 from functions.basic import BasicMetods
+from functions.download.basic import BasicDownlaodFunctions
 
 
 
@@ -54,7 +55,7 @@ async def download_clean_data_id(url, db, start, popularity):
                 except json.JSONDecodeError:
                     print(f"[ERROR] That is not JSON: {el_json}")
         else:
-            print(f"[ERROR] {key}")
+            print(f"[ERROR] {key} {response.status_code}")
 
 
 
@@ -81,4 +82,6 @@ async def save_data(field_name, table, data, db):
     popularity = data.get("popularity")
     element = {"id": ID, field_name: name, "popularity": popularity}
 
-    await BasicMetods.save_data_to_database(db, table, element)
+    is_exist_id_data = await BasicMetods.save_data_to_database(db, table, element)
+    if not is_exist_id_data:
+        await BasicDownlaodFunctions.update_data(db, table, element)

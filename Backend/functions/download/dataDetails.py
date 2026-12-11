@@ -1,11 +1,11 @@
 import asyncio
 import httpx
 
-from functions.basic import get_max_id, search_id, read_element, save_data_to_database, send_async_request, update_data_in_database, delete_data, get_all_data_by_id, check_existing
+from functions.basic import BasicMetods
 from schema.movie.person import PersonDetailsSchema
 from schema.movie.movie import MovieDetailsSchema
-from schema.movie.genre import MovieGenres
-from schema.movie.production import ProductionSchema, MovieProductions
+from schema.movie.genre import MovieGenresSchema
+from schema.movie.production import ProductionSchema, MovieProductionsSchema
 from database.model.movie.movie import MovieModel
 from database.model.movie.person import PersonModel
 from database.model.movie.model import ArrayMovie, ArrayPerson
@@ -52,12 +52,12 @@ async def get_data(db, start: bool, api_key, url):
         
         
         if start:
-            start_id = get_max_id(db, table_data)
+            start_id = BasicMetods.get_max_id(db, table_data)
             print(f"[DATA] MAX ID: {start_id}")
 
         tasks = []
 
-        async for element in read_element(table_id, db):
+        async for element in BasicMetods.read_element(table_id, db):
             id = element.id
 
             if start_id and start_id > id:
@@ -73,7 +73,7 @@ async def get_data(db, start: bool, api_key, url):
 
             url_data = url.format(ID=id)
 
-            task = asyncio.create_task(send_async_request(client, url_data, semaphore, params))
+            task = asyncio.create_task(BasicMetods.send_async_request(client, url_data, semaphore, params))
             tasks.append((id, task))
 
 
@@ -85,7 +85,7 @@ async def get_data(db, start: bool, api_key, url):
                     result = response.json()
 
                     if action == 'movie':
-                        movie_data = _convert_to_schema(result, MovieDetailsSchema)
+                        movie_data = BasicMetods.convert_to_schema(result, MovieDetailsSchema)
                         await _clean_person_form_list(movie_data, db)
                         is_exist_movie = await _save_data(MovieModel, movie_data, db)
 
@@ -97,7 +97,7 @@ async def get_data(db, start: bool, api_key, url):
                         await _save_cast_data(movie_data.cast, movie_data.id, db)
                         
                     elif action == 'person':
-                        person_data = _convert_to_schema(result, PersonDetailsSchema)
+                        person_data = BasicMetods.convert_to_schema(result, PersonDetailsSchema)
                         await _save_data(table_data, person_data, db)
 
                     else:
@@ -120,17 +120,12 @@ async def _clean_array_by_id(array, db, table):
     result = []
     for person in array:
         person_id = person.id  
-        search_result = await search_id(person_id, db, table)
+        search_result = await BasicMetods.search_id(person_id, db, table)
         
         if search_result:
             result.append(person)
             
     return result
-    
-
-# konwersja 
-def _convert_to_schema(data, schema):
-    return schema.model_validate(data, from_attributes=True)
 
 
 # zapis danych do bazy
@@ -139,7 +134,7 @@ async def _save_data(table, data, db):
     for key in ("cast", "genres", "production"):
         kwargs.pop(key, None)
 
-    return await save_data_to_database(db, table, kwargs)
+    return await BasicMetods.save_data_to_database(db, table, kwargs)
 
 
 async def _save_cast_data(cast, id, db):
@@ -152,31 +147,34 @@ async def _save_cast_data(cast, id, db):
             "credit_order": person.order,
         }
 
-        await save_data_to_database(db, CastModel, row_data)
-
+        await BasicMetods.save_data_to_database(db, CastModel, row_data)
 
 async def _save_genre_data(genres, id, db):
-    saved_data = await get_all_data_by_id(db, MovieGenresModel, id, "id_movie")
-    origin_genres = []
+    await _set_data_or_delete_old_or_update(genres, id, db, MovieGenresModel, MovieGenresSchema, "id_genre")
+
+
+async def _set_data_or_delete_old_or_update(data, id, db, movie_element_table, element_schema, main_column_name):
+    saved_data = await BasicMetods.get_all_data_by_id(db, movie_element_table, id, "id_movie")
+    origin = []
     for el in saved_data:
-        origin = MovieGenres(id_genre=el.id_genre, id_movie=el.id_movie)
-        origin_genres.append(origin)
+        new_el = element_schema(**{main_column_name: getattr(el, main_column_name), "id_movie": el.id_movie})
+        origin.append(new_el)
 
-    new_genres = []
-    for genre in genres:
-        new_genre = MovieGenres(id_genre=genre.id, id_movie=id)
-        new_genres.append(new_genre)
+    new_data = []
+    for el in data:
+        new_el = element_schema(**{main_column_name: el.id, "id_movie": id})
+        new_data.append(new_el)
 
-    add = await _check_diff_arrays(new_genres, origin_genres)
-    delete = await _check_diff_arrays(origin_genres, new_genres)
+    add = await _check_diff_arrays(new_data, origin)
+    delete = await _check_diff_arrays(origin, new_data)
 
     if add:
         for el in add:
-            await save_data_to_database(db, MovieGenresModel, el)
+            await BasicMetods.save_data_to_database(db, movie_element_table, el)
 
     if delete:
         for el in delete:
-            await delete_data(db, MovieGenresModel, "id_movie", "id_genre", el.id_movie, el.id_genre)    
+            await BasicMetods.delete_data(db, movie_element_table, "id_movie", main_column_name, el.id_movie, getattr(el, main_column_name))    
 
 
 async def _check_diff_arrays(first, second):
@@ -186,18 +184,18 @@ async def _check_diff_arrays(first, second):
 
 async def _save_and_create_production_data(production, id, db):
     add_production = ProductionSchema(id=production.id, name=production.name)
-    is_exist = await save_data_to_database(db, ProductionModel, add_production)
+    is_exist = await BasicMetods.save_data_to_database(db, ProductionModel, add_production)
 
     if not is_exist:
-        existing_production = await check_existing(db, ProductionModel, add_production.model_dump())
-        existing_production = _convert_to_schema(existing_production, ProductionSchema)
+        existing_production = await BasicMetods.check_existing(db, ProductionModel, add_production.model_dump())
+        existing_production = BasicMetods.convert_to_schema(existing_production, ProductionSchema)
 
         if existing_production != add_production:
             await _update_data(db, ProductionModel, add_production)
     
-    movie_production = MovieProductions(id_production=production.id, id_movie=id)
-    await save_data_to_database(db, MovieProductionModel, movie_production)
+    await _set_data_or_delete_old_or_update([add_production], id, db, MovieProductionModel, MovieProductionsSchema, "id_production")
+
 
 
 async def _update_data(db, table, data, id_name: str = "id"):
-    return await update_data_in_database(db, table, data, id_data = id_name)
+    return await BasicMetods.update_data_in_database(db, table, data, id_data = id_name)

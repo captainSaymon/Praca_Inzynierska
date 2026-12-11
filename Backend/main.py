@@ -8,7 +8,7 @@ from fastapi import FastAPI, Depends, BackgroundTasks, Query, status, Response, 
 from database.connect.connect import Base, engine, get_db
 from functions.download.dataID import download_clean_data_id
 from functions.download.genreData import download_genre_data_id
-from functions.basic import current_date
+from functions.basic import BasicMetods
 from functions.download.dataDetails import get_data
 from functions.download.image import get_images
 from functions.pages.data import movie_pages
@@ -45,7 +45,7 @@ app = FastAPI(title="MovieCheck API", lifespan=lifespan)
 
 @app.get("/create/movie/id")
 async def get_array_movie_id(popularity: int | None = 3, start: bool | None = True,  db: Session = Depends(get_db)):
-    url_movie={"movie": url_movie_ids.format(date=current_date())}
+    url_movie={"movie": url_movie_ids.format(date=BasicMetods.current_date())}
     print(f"[PARAMS] (start: {start}) (popularity: {popularity})")
 
     await download_clean_data_id(url_movie, db, start, popularity)
@@ -54,7 +54,7 @@ async def get_array_movie_id(popularity: int | None = 3, start: bool | None = Tr
 
 @app.get("/create/person/id")
 async def get_array_person_id(popularity: int | None = 1, start: bool | None = True, db: Session = Depends(get_db)):
-    url_person={"person": url_person_ids.format(date=current_date())}
+    url_person={"person": url_person_ids.format(date=BasicMetods.current_date())}
     print(f"[PARAMS] (start: {start}) (popularity: {popularity})")
 
     await download_clean_data_id(url_person, db, start, popularity)

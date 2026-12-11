@@ -1,7 +1,7 @@
 from pydantic import BaseModel, ConfigDict
 
 
-class ImagePath(BaseModel):
+class ImagePathSchema(BaseModel):
     id: int
     path: str
 

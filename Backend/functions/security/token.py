@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi.security import HTTPAuthorizationCredentials
 
 from config import secret_key, algorithm, access_token_minutes, refresh_token_days
-from schema.security.jwt import TokenResponse, RefreshTokenRequest
+from schema.security.jwt import TokenResponseSchema, RefreshTokenRequestSchema
 from bearer import bearer_scheme
 
 
@@ -54,6 +54,6 @@ def _create_jwt(id: int, nickname: str, type: str, expires: timedelta, type_toke
     encoded_jwt = jwt.encode(payload, secret_key, algorithm)
 
     if type_token:
-        return TokenResponse(access_token=encoded_jwt)
+        return TokenResponseSchema(access_token=encoded_jwt)
     else:
-        return RefreshTokenRequest(refresh_token=encoded_jwt)
+        return RefreshTokenRequestSchema(refresh_token=encoded_jwt)

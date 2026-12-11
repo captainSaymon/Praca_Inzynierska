@@ -3,7 +3,7 @@ import gzip
 
 from database.model.movie.model import ArrayMovie, ArrayPerson
 from functions.tools.cleaningID import CleanerID
-from functions.basic import save_data_to_database, send_request, get_max_id
+from functions.basic import BasicMetods
 
 
 
@@ -24,7 +24,7 @@ async def download_clean_data_id(url, db, start, popularity):
             table = ArrayPerson
 
         # pobranie pliku gzip z danymi ID
-        response = send_request(val)
+        response = BasicMetods.send_request(val)
         
         if response.status_code == 200:
             print(f"[DATA] DOWNLOAD: {key}")
@@ -36,7 +36,7 @@ async def download_clean_data_id(url, db, start, popularity):
             start_id = None
             
             if start:
-                start_id = get_max_id(db, table)
+                start_id = BasicMetods.get_max_id(db, table)
                 print(f"[DATA] MAX ID: {start_id}")
 
             # czyszczenie danych ID
@@ -81,4 +81,4 @@ async def save_data(field_name, table, data, db):
     popularity = data.get("popularity")
     element = {"id": ID, field_name: name, "popularity": popularity}
 
-    await save_data_to_database(db, table, element)
+    await BasicMetods.save_data_to_database(db, table, element)

@@ -2,14 +2,14 @@ import asyncio
 import json
 
 from database.model.movie.genre import GenreModel
-from functions.basic import send_request_with_key, save_data_to_database
+from functions.basic import BasicMetods
 
 
 
 # Pobranie listy id i ich oczyszczenie
 async def download_genre_data_id(db, url, key):
     table = GenreModel
-    response = await asyncio.to_thread(send_request_with_key, url, key)
+    response = await asyncio.to_thread(BasicMetods.send_request_with_key, url, key)
     print(type(response))
 
     if response.status_code == 200:
@@ -44,4 +44,4 @@ async def save_data(table, data, db):
     name = data.get("name")
     element = {"id": ID, "name": name}
 
-    await save_data_to_database(db, table, element)
+    await BasicMetods.save_data_to_database(db, table, element)

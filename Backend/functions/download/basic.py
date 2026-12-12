@@ -20,8 +20,8 @@ class BasicDownlaodFunctions:
 
     # aktualizacja danych
     @staticmethod
-    async def update_data(db, table, data, id_name: str = "id"):
-        return await BasicMetods.update_data_in_database(db, table, data, id_data = id_name)
+    async def update_data(db, table, data, id_name: str = "id", second_key: str | None = None, second_key_column: str | None = None):
+        return await BasicMetods.update_data_in_database(db, table, data, id_data = id_name, second_key = second_key, second_key_column = second_key_column)
 
 
     # zapis nowych danych, usuwanie danych ktorych w nowych nie ma oraz aktualziacja zmian danych

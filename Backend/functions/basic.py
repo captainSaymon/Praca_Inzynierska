@@ -5,7 +5,7 @@ import httpx
 
 from datetime import datetime
 from sqlalchemy import func, select, inspect, delete
-from sqlalchemy.exc import DataError
+from sqlalchemy.exc import DataError, IntegrityError
 
 
 
@@ -50,17 +50,18 @@ class BasicMetods:
 
     # Sprawdzanie czy istnieje w bazie
     @classmethod
-    async def check_existing(self, db, table, data):
+    async def check_existing(self, db, table, data, second_key: str | None = None, second_key_column: str | None = None):
+        if data.get("id") and second_key and second_key_column:
+            return await self.search_id(data.get("id"), db, table, second_key=second_key, second_key_column=second_key_column)
+        
         if hasattr(table, "id") and data.get("id") is not None:
-            existing_element = await self.search_id(data.get("id"), db, table)
-            return existing_element
+            return await self.search_id(data.get("id"), db, table)
 
         pk_columns = [col.key for col in inspect(table).primary_key]
         
         if pk_columns and all(data.get(col) is not None for col in pk_columns):
             filters = {col: data[col] for col in pk_columns}
-            existing_element = db.query(table).filter_by(**filters).first()
-            return existing_element
+            return db.query(table).filter_by(**filters).first()
 
         return False
 
@@ -68,13 +69,13 @@ class BasicMetods:
 
     # Zapis danych do bazy danych
     @classmethod
-    async def save_data_to_database(self, db, table, data):
+    async def save_data_to_database(self, db, table, data, skip_checking: bool = True, second_key: str | None = None, second_key_column: str | None = None):
         data_dict = (data.model_dump() if hasattr(data, "model_dump") else dict(data))
-        
-        if await self.check_existing(db, table, data_dict):
-            return False
 
         try:
+            if await self.check_existing(db, table, data_dict, second_key, second_key_column) and not skip_checking:
+                return False
+            
             new_element = table(**data_dict)
 
             db.add(new_element)
@@ -86,11 +87,17 @@ class BasicMetods:
             print(f"[ERROR]: {e}")
             return False
 
+        except IntegrityError as e:
+            db.rollback() 
+            print(f"[ERROR]: {e}")
+            return False
+        
+
 
 
     # Aktualizacja danych
     @classmethod
-    async def update_data_in_database(self, db, table, data, id_data: str = "id"):
+    async def update_data_in_database(self, db, table, data, id_data: str = "id", second_key: str | None = None, second_key_column: str | None = None):
         record_id = data.get(id_data) if isinstance(data, dict) else getattr(data, id_data, None)
 
         if record_id is None:
@@ -102,7 +109,7 @@ class BasicMetods:
         else:
             raw_data = dict(data)
             glossary_data = {key: value for key, value in raw_data.items() if value is not None}
-
+        
         glossary_data.pop(id_data, None)
         glossary_data.pop("moviecheck_sum", None)
         glossary_data.pop("moviecheck_count", None)
@@ -111,9 +118,17 @@ class BasicMetods:
             return False
 
         try:
-            existing = await self.search_id(record_id, db, table)
+            existing = await self.search_id(record_id, db, table, second_key, second_key_column)
             if not existing:
                 return False
+
+            if "image_data" in glossary_data and glossary_data["image_data"] is not None:
+                if not isinstance(glossary_data["image_data"], bytes):
+                    return False
+                
+                current_image_bytes = getattr(existing, "image_data", None)
+                if current_image_bytes is not None and current_image_bytes == glossary_data["image_data"]:
+                    return False
 
             for key, value in glossary_data.items():
                 if hasattr(existing, key):
@@ -160,10 +175,17 @@ class BasicMetods:
 
 
     # szukanie w tabli po id
-    @staticmethod
-    async def search_id(id, db, table):
-        search_id = db.execute(select(table).filter(table.id == id))
-        return search_id.scalars().first()
+    @classmethod
+    async def search_id(self, id, db, table, second_key: str | None = None, second_key_column: str | None = None):
+        filters = [table.id == id]
+
+        if second_key is not None and second_key_column:
+            column = await self._refract_colmn_to_obj(table, second_key_column)
+            if column is not None:
+                filters.append(column == second_key)
+
+        result = db.execute(select(table).filter(*filters))
+        return result.scalars().first()
             
 
 

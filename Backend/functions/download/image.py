@@ -37,7 +37,6 @@ async def get_images(db, url_download_image: str, table: str = 'both', skip: int
 
             for row in rows:
                 item_id = row["id"]
-                print(item_id, end=' ')
                 
                 path = row[column]
                 if not path:

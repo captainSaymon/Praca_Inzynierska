@@ -19,6 +19,7 @@ from functions.user.movie.action.rating import Rating
 from functions.user.user import User
 from functions.user.movie.action.review import Review
 from functions.security.token import get_id_from_token
+from functions.security.key import verification_key
 from functions.user.profile_image import ProfileImage
 from functions.user.movie.lists.watchlist import Watchlist
 from functions.user.movie.lists.favorite import Favorite
@@ -43,8 +44,8 @@ app = FastAPI(title="MovieCheck API", lifespan=lifespan)
 
 
 
-@app.patch("/update/movie/id")
-@app.get("/create/movie/id")
+@app.patch("/update/movie/id", dependencies=[Depends(verification_key)])
+@app.get("/create/movie/id", dependencies=[Depends(verification_key)])
 async def get_array_movie_id(popularity: int | None = 3, start: bool | None = True,  db: Session = Depends(get_db)):
     url_movie={"movie": url_movie_ids.format(date=BasicMetods.current_date())}
     print(f"[PARAMS] (start: {start}) (popularity: {popularity})")
@@ -53,8 +54,8 @@ async def get_array_movie_id(popularity: int | None = 3, start: bool | None = Tr
     return {"message": "Rozpoczęto pobieranie"}
 
 
-@app.patch("/update/person/id")
-@app.get("/create/person/id")
+@app.patch("/update/person/id", dependencies=[Depends(verification_key)])
+@app.get("/create/person/id", dependencies=[Depends(verification_key)])
 async def get_array_person_id(popularity: int | None = 1, start: bool | None = True, db: Session = Depends(get_db)):
     url_person={"person": url_person_ids.format(date=BasicMetods.current_date())}
     print(f"[PARAMS] (start: {start}) (popularity: {popularity})")
@@ -63,30 +64,30 @@ async def get_array_person_id(popularity: int | None = 1, start: bool | None = T
     return {"message": "Rozpoczęto pobieranie"}
 
 
-@app.patch("/update/genre/id")
-@app.get("/create/genre/id")
+@app.patch("/update/genre/id", dependencies=[Depends(verification_key)])
+@app.get("/create/genre/id", dependencies=[Depends(verification_key)])
 async def get_array_genre_id(db: Session = Depends(get_db)):
     await download_genre_data_id(db, url_genre_ids, key=api_key)
 
     return {"message": "Rozpoczęto pobieranie"}
 
 
-@app.get("/create/images")
+@app.get("/create/images", dependencies=[Depends(verification_key)])
 async def create_all_images(background_tasks: BackgroundTasks, db: Session = Depends(get_db), table: str = 'both'):
     background_tasks.add_task(get_images, db=db, url_download_image=url_image, table=table)
     return {"message": "Rozpoczęto pobieranie"}
 
 
-@app.patch("/update/movie/data")
-@app.get("/save/movie/data")
+@app.patch("/update/movie/data", dependencies=[Depends(verification_key)])
+@app.get("/save/movie/data", dependencies=[Depends(verification_key)])
 def save_movie_data_to_database(background_tasks: BackgroundTasks, db: Session = Depends(get_db), start: bool | None = True):
     background_tasks.add_task(get_data, db=db, start=start, api_key=api_key, url=url_movie_details)
     
     return {"message": "Rozpoczęto pobieranie"}
 
 
-@app.patch("/update/person/data")
-@app.get("/save/person/data")
+@app.patch("/update/person/data", dependencies=[Depends(verification_key)])
+@app.get("/save/person/data", dependencies=[Depends(verification_key)])
 def save_person_data_to_database(background_tasks: BackgroundTasks, db: Session = Depends(get_db), start: bool | None = True):
     background_tasks.add_task(get_data, db=db, start=start, api_key=api_key, url=url_person_details)
 

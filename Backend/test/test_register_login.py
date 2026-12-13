@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 from main import app
 from basic import BasicTestMethods
-from schema.user.user import UserRegisterDetailsSchema, UserLoginDetailsSchema
+
 
 
 
@@ -22,19 +22,27 @@ def register_data():
     email = f"{nickname}@anonim.com"
     password = generated_text
     birthday="2000-01-01"
-    return UserRegisterDetailsSchema(email=email, nickname=nickname, password=password, birthday=birthday)
+    return {"email": email, "nickname": nickname, "password": password, "birthday": birthday}
+
+
+def _auth_headers(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
 
 
 def _request_register(client, data):
-    return client.post("/user/register", json=data.model_dump(mode="json"))
+    return client.post("/user/register", json=data)
 
 
 def _request_login(client, data):
-    return client.post("/user/login", json=data.model_dump(mode="json"))
+    return client.post("/user/login", json=data)
 
 
 def _request_logout(client):
     return client.post("/user/logout")
+
+
+def _request_edit(client, data, headers):
+    return client.patch("/user/edit", json=data, headers=headers)
 
 
 
@@ -57,7 +65,7 @@ def test_register_correct(client, register_data):
 # bledna rejestracja z zlym formatem emial
 def test_register_wrong_email(client, register_data):
     # ARRANGE
-    data = register_data.model_copy(update={"email": "not_email_data"})
+    data = {**register_data, "email": "not_email_data"}
 
     # ACT
     response = _request_register(client, data)
@@ -69,7 +77,7 @@ def test_register_wrong_email(client, register_data):
 # puste pole
 def test_register_empty_field(client, register_data):
     # ARRANGE
-    data = register_data.model_copy(update={"nickname": None})
+    data = {**register_data, "nickname": None}
 
     # ACT
     response = _request_register(client, data)
@@ -93,7 +101,7 @@ def test_register_where_user_exist(client, register_data):
 def test_login_correct(client, register_data):
     # ARRANGE
     _request_register(client, register_data)
-    user = UserLoginDetailsSchema(nickname=register_data.nickname, password=register_data.password)
+    user = {"nickname": register_data["nickname"], "password": register_data["password"]}
 
     # ACT
     response = _request_login(client, user)
@@ -110,7 +118,7 @@ def test_login_correct(client, register_data):
 def test_login_incorrect(client, register_data):
     # ARRANGE
     _request_register(client, register_data)
-    user = UserLoginDetailsSchema(nickname="wrong_nickname", password=register_data.password)
+    user = {"nickname": "wrong_nickname", "password": register_data["password"]}
 
     # ACT
     response = _request_login(client, user)
@@ -133,3 +141,21 @@ def test_logout_correct(client, register_data):
     assert "refresh_token=" in set_cookie
     assert "Path=/user" in set_cookie
     assert ("Max-Age=0" in set_cookie) or ("expires=" in set_cookie.lower())
+
+
+# edytowanie danych
+def test_edit_user_data_incorrect(client, register_data):
+    # ARRANGE
+    register = _request_register(client, register_data)
+    assert register.status_code == 201
+    token = register.json().get("access_token")
+    assert isinstance(token, str) and token
+
+    headers = _auth_headers(token)
+    edit_data = {"email": BasicTestMethods.create_random_characters(9)}
+
+    # ACT
+    response = _request_edit(client, edit_data, headers)
+
+    # ASSERT
+    assert response.status_code == 422

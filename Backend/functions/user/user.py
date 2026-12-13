@@ -114,6 +114,10 @@ class User:
         id = self.id
         db = self.db
         data = self.data
+
+        check_email = self._checking_email(data.email)
+        if not check_email:
+            raise HTTPException(status_code=422, detail="Zły format email")
         
         # Sprawdzanie id
         user = db.get(UsersModel, id)

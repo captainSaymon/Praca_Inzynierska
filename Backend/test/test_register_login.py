@@ -33,6 +33,10 @@ def _request_login(client, data):
     return client.post("/user/login", json=data.model_dump(mode="json"))
 
 
+def _request_logout(client):
+    return client.post("/user/logout")
+
+
 
 
 
@@ -87,7 +91,7 @@ def test_register_where_user_exist(client, register_data):
 
 # poprawne logowanie
 def test_login_correct(client, register_data):
-    # ASSERT
+    # ARRANGE
     _request_register(client, register_data)
     user = UserLoginDetailsSchema(nickname=register_data.nickname, password=register_data.password)
 
@@ -104,7 +108,7 @@ def test_login_correct(client, register_data):
 
 # bledne logowanie
 def test_login_incorrect(client, register_data):
-    # ASSERT
+    # ARRANGE
     _request_register(client, register_data)
     user = UserLoginDetailsSchema(nickname="wrong_nickname", password=register_data.password)
 
@@ -112,3 +116,20 @@ def test_login_incorrect(client, register_data):
     response = _request_login(client, user)
     # ASSERT
     assert response.status_code == 404
+
+
+# poprawne wylogowanie
+def test_logout_correct(client, register_data):
+    # ARRANGE
+    register_response = _request_register(client, register_data)
+    token = register_response.cookies.get("refresh_token")
+
+    # ACT
+    response = _request_logout(client)
+
+    # ASSERT
+    assert response.status_code == 204
+    set_cookie = response.headers.get("set-cookie", "")
+    assert "refresh_token=" in set_cookie
+    assert "Path=/user" in set_cookie
+    assert ("Max-Age=0" in set_cookie) or ("expires=" in set_cookie.lower())

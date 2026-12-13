@@ -1,0 +1,77 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from main import app
+from basic import BasicTestMethods
+from schema.user.user import UserRegisterDetailsSchema
+
+
+
+@pytest.fixture
+def client():
+    with TestClient(app) as c:
+        yield c
+
+
+# DEAFULT ARRANGE
+@pytest.fixture
+def register_data():
+    generated_text: str = BasicTestMethods.create_random_characters(9)
+
+    nickname = generated_text
+    email = f"{nickname}@anonim.com"
+    password = generated_text
+    birthday="2000-01-01"
+    return UserRegisterDetailsSchema(email=email, nickname=nickname, password=password, birthday=birthday)
+
+
+def _request_register(client, data):
+    return client.post("/user/register", json=data.model_dump(mode="json"))
+
+
+# poprawne zarejestrowanie
+def test_register_correct(client, register_data):
+    # ACT
+    response = _request_register(client, register_data)
+    token_data = response.json()
+
+    # ASSERT
+    assert response.status_code == 201
+    assert "access_token" in token_data
+    assert isinstance(token_data["access_token"], str)
+    assert token_data.get("token_type", "").lower() == "bearer"
+
+
+# bledna rejestracja z zlym formatem emial
+def test_register_wrong_email(client, register_data):
+    # ARRANGE
+    data = register_data.model_copy(update={"email": "not_email_data"})
+
+    # ACT
+    response = _request_register(client, data)
+
+    # ASSERT
+    assert response.status_code == 422
+
+
+# puste pole
+def test_register_empty_field(client, register_data):
+    # ARRANGE
+    data = register_data.model_copy(update={"nickname": None})
+
+    # ACT
+    response = _request_register(client, data)
+
+    # ASSERT
+    assert response.status_code == 422
+
+
+# uzytkownik istnieje
+def test_register_where_user_exist(client, register_data):
+    # ACT
+    create_user = _request_register(client, register_data)
+    create_same_user = _request_register(client, register_data)
+
+    # ASSERT
+    assert create_user.status_code == 201
+    assert create_same_user.status_code == 400

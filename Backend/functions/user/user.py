@@ -1,3 +1,5 @@
+import re
+
 from config import refresh_token_days
 
 from sqlalchemy.orm import Session, load_only
@@ -31,6 +33,11 @@ class User:
         if result:
             raise HTTPException(status_code=400, detail="Taki użytkownik już istnieje")
 
+        check_email = self._checking_email(data.email)
+        if not check_email:
+            raise HTTPException(status_code=422, detail="Zły format email")
+
+
         # tworzenie uzytkowniika
         user = UsersModel(email=data.email, nickname=data.nickname, password=create_hashed_password(data.password), birthday=data.birthday)
         
@@ -45,6 +52,14 @@ class User:
 
         return token_result
 
+
+    # sprawdzanie czy poprawny format ma email
+    def _checking_email(self, email):
+        if not isinstance(email, str):
+            return False
+
+        checking = re.match(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", email.strip())
+        return bool(checking)
 
 
 

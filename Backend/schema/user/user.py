@@ -1,10 +1,12 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional
 from datetime import date
 
     
 # Dane o Użytkowniku
 class UsersResponseDetailsSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     email: str
     nickname: str
@@ -13,8 +15,6 @@ class UsersResponseDetailsSchema(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
 
-    class Config:
-        from_attributes = True
 
 class UserRegisterDetailsSchema(BaseModel):
     email: str
@@ -22,9 +22,11 @@ class UserRegisterDetailsSchema(BaseModel):
     password: str
     birthday: date
 
+
 class UserLoginDetailsSchema(BaseModel):
     nickname: str
     password: str
+
 
 class UserDeleteDetailsSchema(BaseModel):
     password: str

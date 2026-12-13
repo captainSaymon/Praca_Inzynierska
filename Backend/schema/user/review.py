@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict
 from typing import List
 from datetime import date
 
@@ -8,22 +8,23 @@ class ReviewCreateDetailsSchema(BaseModel):
     id_movie: int
     text_review: str
 
+
 # Aktualizacja recenzji
 class ReviewEditDetailsSchema(BaseModel):
     text_review: str
 
+
 # wynik recenzji
 class ReviewResponseDetailsSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id_movie: int
     text_review: str
     created_date: date
 
-    class Config:
-        from_attributes = True
 
 # wszystkie recenzje
 class ReviewAllResponseDetailsSchema(BaseModel):
-    reviews: List[ReviewResponseDetailsSchema] = []
+    model_config = ConfigDict(from_attributes=True)
 
-    class Config:
-        from_attributes = True
+    reviews: List[ReviewResponseDetailsSchema] = []

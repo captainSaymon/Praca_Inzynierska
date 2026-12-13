@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 from main import app
 from basic import BasicTestMethods
-from schema.user.user import UserRegisterDetailsSchema
+from schema.user.user import UserRegisterDetailsSchema, UserLoginDetailsSchema
 
 
 
@@ -27,6 +27,14 @@ def register_data():
 
 def _request_register(client, data):
     return client.post("/user/register", json=data.model_dump(mode="json"))
+
+
+def _request_login(client, data):
+    return client.post("/user/login", json=data.model_dump(mode="json"))
+
+
+
+
 
 
 # poprawne zarejestrowanie
@@ -75,3 +83,32 @@ def test_register_where_user_exist(client, register_data):
     # ASSERT
     assert create_user.status_code == 201
     assert create_same_user.status_code == 400
+
+
+# poprawne logowanie
+def test_login_correct(client, register_data):
+    # ASSERT
+    _request_register(client, register_data)
+    user = UserLoginDetailsSchema(nickname=register_data.nickname, password=register_data.password)
+
+    # ACT
+    response = _request_login(client, user)
+    token_data = response.json()
+
+    # ASSERT
+    assert response.status_code == 200
+    assert "access_token" in token_data
+    assert isinstance(token_data["access_token"], str)
+    assert token_data.get("token_type", "").lower() == "bearer"
+
+
+# bledne logowanie
+def test_login_incorrect(client, register_data):
+    # ASSERT
+    _request_register(client, register_data)
+    user = UserLoginDetailsSchema(nickname="wrong_nickname", password=register_data.password)
+
+    # ACT
+    response = _request_login(client, user)
+    # ASSERT
+    assert response.status_code == 404

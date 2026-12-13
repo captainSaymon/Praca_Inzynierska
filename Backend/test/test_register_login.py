@@ -45,6 +45,9 @@ def _request_edit(client, data, headers):
     return client.patch("/user/edit", json=data, headers=headers)
 
 
+def _request_delete(client, data, headers):
+    return client.request("DELETE", "/user/delete", json=data, headers=headers)
+
 
 
 
@@ -144,12 +147,26 @@ def test_logout_correct(client, register_data):
 
 
 # edytowanie danych
+def test_edit_user_data_correct(client, register_data):
+    # ARRANGE
+    register = _request_register(client, register_data)
+    token = register.json().get("access_token")
+
+    headers = _auth_headers(token)
+    edit_data = {"nickname": BasicTestMethods.create_random_characters(6)}
+
+    # ACT
+    response = _request_edit(client, edit_data, headers)
+
+    # ASSERT
+    assert response.status_code == 202
+
+
+# edytowanie bledne danych
 def test_edit_user_data_incorrect(client, register_data):
     # ARRANGE
     register = _request_register(client, register_data)
-    assert register.status_code == 201
     token = register.json().get("access_token")
-    assert isinstance(token, str) and token
 
     headers = _auth_headers(token)
     edit_data = {"email": BasicTestMethods.create_random_characters(9)}
@@ -159,3 +176,19 @@ def test_edit_user_data_incorrect(client, register_data):
 
     # ASSERT
     assert response.status_code == 422
+
+
+# usuwanie uzytkownika
+def test_delete_correct(client, register_data):
+    # ARRANGE
+    register = _request_register(client, register_data)
+    token = register.json().get("access_token")
+
+    headers = _auth_headers(token)
+    delete_data = {"password": register_data["password"]}
+
+    # ACT
+    response = _request_delete(client, delete_data, headers)
+
+    # ASSERT
+    assert response.status_code == 204

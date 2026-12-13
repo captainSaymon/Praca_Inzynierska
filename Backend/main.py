@@ -1,32 +1,34 @@
+from config import url_movie_ids, url_person_ids, api_key, url_movie_details, url_person_details, url_genre_ids, url_image
+
 from sqlalchemy.orm import Session
 from typing import Optional, Annotated
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, BackgroundTasks, Query, status, Response, Cookie, UploadFile, File
-
-from config import url_movie_ids, url_person_ids, api_key, url_movie_details, url_person_details, url_genre_ids, url_image
+from fastapi.middleware.cors import CORSMiddleware
 
 from database.connect.connect import Base, engine, get_db
 from functions.download.dataID import download_clean_data_id
 from functions.download.genreData import download_genre_data_id
-from functions.basic import current_date
+from functions.basic import BasicMetods
 from functions.download.dataDetails import get_data
 from functions.download.image import get_images
 from functions.pages.data import movie_pages
-from functions.info.person import person_data, person_image # DO OPTYMALIZACJI
-from functions.info.movie import movie_data, movie_image # DO OPTYMALIZACJI
+from functions.info.person import Person
+from functions.info.movie import Movie
 from functions.search.data import search_data
-from functions.user.movie.action.rating import search_rating, search_all_rating, create_rating # DO OPTYMALIZACJI
-from functions.user.user import register, login, edit, delete, get_user, create_refresh_token # DO OPTYMALIZACJI
-from functions.user.movie.action.review import create_review, search_all_review, search_review, edit_review, delete_review # DO OPTYMALIZACJI
+from functions.user.movie.action.rating import Rating
+from functions.user.user import User
+from functions.user.movie.action.review import Review
 from functions.security.token import get_id_from_token
+from functions.security.key import verification_key
 from functions.user.profile_image import ProfileImage
 from functions.user.movie.lists.watchlist import Watchlist
 from functions.user.movie.lists.favorite import Favorite
 
 from schema.user.search import SearchSchema
 from schema.movie.rating import RatingResponseDetailsSchema, RatingCreateDetailsSchema, RatingAllResponseDetailsSchema
-from schema.user.user import UserRegisterDetailsSchema, UsersResponseDetailsSchema, UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema
 from schema.user.review import ReviewResponseDetailsSchema, ReviewAllResponseDetailsSchema, ReviewCreateDetailsSchema, ReviewEditDetailsSchema
+from schema.user.user import UserRegisterDetailsSchema, UsersResponseDetailsSchema, UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema
 
 
 
@@ -55,44 +57,50 @@ app.add_middleware(
 
 
 
-@app.get("/create/movie/id")
+@app.patch("/update/movie/id", dependencies=[Depends(verification_key)])
+@app.get("/create/movie/id", dependencies=[Depends(verification_key)])
 async def get_array_movie_id(popularity: int | None = 3, start: bool | None = True,  db: Session = Depends(get_db)):
-    url_movie={"movie": url_movie_ids.format(date=current_date())}
+    url_movie={"movie": url_movie_ids.format(date=BasicMetods.current_date())}
     print(f"[PARAMS] (start: {start}) (popularity: {popularity})")
 
     await download_clean_data_id(url_movie, db, start, popularity)
     return {"message": "Rozpoczęto pobieranie"}
 
 
-@app.get("/create/person/id")
+@app.patch("/update/person/id", dependencies=[Depends(verification_key)])
+@app.get("/create/person/id", dependencies=[Depends(verification_key)])
 async def get_array_person_id(popularity: int | None = 1, start: bool | None = True, db: Session = Depends(get_db)):
-    url_person={"person": url_person_ids.format(date=current_date())}
+    url_person={"person": url_person_ids.format(date=BasicMetods.current_date())}
     print(f"[PARAMS] (start: {start}) (popularity: {popularity})")
 
     await download_clean_data_id(url_person, db, start, popularity)
     return {"message": "Rozpoczęto pobieranie"}
 
 
-@app.get("/create/genre/id")
+@app.patch("/update/genre/id", dependencies=[Depends(verification_key)])
+@app.get("/create/genre/id", dependencies=[Depends(verification_key)])
 async def get_array_genre_id(db: Session = Depends(get_db)):
     await download_genre_data_id(db, url_genre_ids, key=api_key)
+
     return {"message": "Rozpoczęto pobieranie"}
 
 
-@app.get("/create/images")
+@app.get("/create/images", dependencies=[Depends(verification_key)])
 async def create_all_images(background_tasks: BackgroundTasks, db: Session = Depends(get_db), table: str = 'both'):
     background_tasks.add_task(get_images, db=db, url_download_image=url_image, table=table)
     return {"message": "Rozpoczęto pobieranie"}
 
 
-@app.get("/save/movie/data")
+@app.patch("/update/movie/data", dependencies=[Depends(verification_key)])
+@app.get("/save/movie/data", dependencies=[Depends(verification_key)])
 def save_movie_data_to_database(background_tasks: BackgroundTasks, db: Session = Depends(get_db), start: bool | None = True):
     background_tasks.add_task(get_data, db=db, start=start, api_key=api_key, url=url_movie_details)
     
     return {"message": "Rozpoczęto pobieranie"}
 
 
-@app.get("/save/person/data")
+@app.patch("/update/person/data", dependencies=[Depends(verification_key)])
+@app.get("/save/person/data", dependencies=[Depends(verification_key)])
 def save_person_data_to_database(background_tasks: BackgroundTasks, db: Session = Depends(get_db), start: bool | None = True):
     background_tasks.add_task(get_data, db=db, start=start, api_key=api_key, url=url_person_details)
 
@@ -112,13 +120,15 @@ def get_movie_data_for_pages(db: Session = Depends(get_db), page: int = 0, numbe
 @app.get("/movie/{id}")
 def get_choosen_movie_data(id: int, db: Session = Depends(get_db)):
     print(f"[MOVIE]: {id}")
-    return movie_data(db, id)
+    movie = Movie(db, id)
+    return movie.data()
 
 
 @app.get("/movie/image/{id}")
 def get_choosen_movie_image(id: int, db: Session = Depends(get_db)):
     print(f"[MOVIE IMAGE]: {id}")
-    image = movie_image(db, id)
+    movie = Movie(db, id)
+    image = movie.image()
     return Response(content=image, media_type="image/jpeg")
 
 
@@ -126,13 +136,15 @@ def get_choosen_movie_image(id: int, db: Session = Depends(get_db)):
 @app.get("/person/{id}")
 def get_choosen_person_data(id: int, db: Session = Depends(get_db)):
     print(f"[PERSON]: {id}")
-    return person_data(db, id)
+    person = Person(db, id)
+    return person.data()
 
 
 @app.get("/person/image/{id}")
 def get_choosen_person_image(id: int, db: Session = Depends(get_db)):
     print(f"[PERSON IMAGE]: {id}")
-    image = person_image(db, id)
+    person = Person(db, id)
+    image = person.image()
     return Response(content=image, media_type="image/jpeg")
 
 
@@ -154,14 +166,16 @@ def search(q: Optional[str] = Query(None), db: Session = Depends(get_db)):
 @app.post("/user/register", status_code=status.HTTP_201_CREATED)
 def register_user(data: UserRegisterDetailsSchema, response: Response, db: Session = Depends(get_db)):
     print(f"[REGISTER USER]")
-    return register(db, data, response)
+    user = User(db=db, data=data, response=response)
+    return user.register()
 
 
 # LOGOWANIE
 @app.post("/user/login", status_code=status.HTTP_200_OK)
 def login_user(data: UserLoginDetailsSchema, response: Response, db: Session = Depends(get_db)):
     print(f"[LOGIN USER]")
-    return login(db, data, response)
+    user = User(db=db, data=data, response=response)
+    return user.login()
 
 
 # WYLOGOWANIE
@@ -174,28 +188,32 @@ def logout_user(response: Response):
 @app.post("/user/refresh/token", status_code=status.HTTP_200_OK)
 def refresh_user_token(refresh_token: str | None = Cookie(default=None), db: Session = Depends(get_db)):
     print(f"[REFRESH TOKEN]")
-    return create_refresh_token(db, refresh_token)
+    user = User(db=db, refresh_token=refresh_token)
+    return user.create_refresh_token()
 
 
 # DANE UZYTKOWNIKA
 @app.get("/user/{id}", status_code=status.HTTP_200_OK)
 def user_data(id: int, db: Session = Depends(get_db)):
     print(f"[LOGIN DATA]")
-    return get_user(db, id)
+    user = User(db=db, id=id)
+    return user.get_user()
 
 
 # EDYCJA UZYTKOWNIKA
 @app.patch("/user/edit", response_model=UsersResponseDetailsSchema, status_code=status.HTTP_202_ACCEPTED)
 def edit_user(data: UsersUpdateDetailsSchema, id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
     print(f"[EDIT USER]")
-    return edit(db, data, id)
+    user = User(db=db, data=data, id=id)
+    return user.edit()
 
 
 # USUWANIE UZYTKOWNIKA
 @app.delete("/user/delete", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user(id: Annotated[int, Depends(get_id_from_token)], data: UserDeleteDetailsSchema, db: Session = Depends(get_db)):
     print(f"[DELETE USER]")
-    delete(db, id, data)
+    user = User(db=db, id=id, data=data)
+    user.delete()
 
 
 # DODAWANIE OBRAZU PROFILU UZYTKOWNIKA
@@ -243,30 +261,32 @@ async def edit_profile_image(id: Annotated[int, Depends(get_id_from_token)], ima
 @app.post("/user/rating/movie", status_code=status.HTTP_201_CREATED)
 def create_user_movie_rating(data: RatingCreateDetailsSchema, id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
     print(f"[CREATE RATING]")
-    create_rating(db, data, id)
+    rating = Rating(db=db, data=data, id_user=id)
+    rating.create()
 
 
 # POBRANIE OCENY UZYTKOWNIKA KONKRETNEGO FILMU
 @app.get("/user/rating/movie/{id_movie}", response_model=RatingResponseDetailsSchema, status_code=status.HTTP_200_OK)
 def get_user_movie_rating(id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
     print(f"[SEARCH RATING]: movie {id_movie}")
-    return search_rating(db, id_user, id_movie)
+    rating = Rating(db=db, id_user=id_user, id_movie=id_movie)
+    return rating.search()
 
 
 # POBIERANIE WSZYSTKICH OCEN UZYTKOWNIKA
 @app.get("/user/all/rating/movie", response_model=RatingAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
 def get_all_user_movie_rating(id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
     print(f"[SEARCH ALL RATING]")
-    ratings = search_all_rating(db, id_user)
-    return {"rates": ratings}
+    rating = Rating(db=db, id_user=id_user)
+    return {"rates": rating.search_all()}
 
 
 # POBIERANIE WSZYSTKICH OCEN UZYTKOWNIKA PROFIL PUBLICZNY
 @app.get("/user/{id}/all/rating/movie", response_model=RatingAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
 def get_all_user_movie_rating_by_id(id: int, db: Session = Depends(get_db)):
     print(f"[SEARCH ALL RATING]")
-    ratings = search_all_rating(db, id)
-    return {"rates": ratings}
+    rating = Rating(db=db, id_user=id)
+    return {"rates": rating.search_all()}
 
 
 
@@ -277,44 +297,48 @@ def get_all_user_movie_rating_by_id(id: int, db: Session = Depends(get_db)):
 @app.post("/user/review/movie", status_code=status.HTTP_201_CREATED)
 def create_user_movie_review(data: ReviewCreateDetailsSchema, id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
     print(f"[CREATE REVIEW]")
-    create_review(db, data, id)
+    review = Review(db=db, data=data, id_user=id)
+    review.create()
 
 
 # POBRANIE RECENZJI UZYTKOWNIKA KONKRETNEGO FILMU
 @app.get("/user/review/movie/{id_movie}", response_model=ReviewResponseDetailsSchema, status_code=status.HTTP_200_OK)
 def get_user_movie_reviews(id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
     print(f"[SEARCH REVIEW]: movie {id_movie}")
-    return search_review(db, id_user, id_movie)
+    review = Review(db=db, id_user=id_user, id_movie=id_movie)
+    return review.search()
 
 
 # POBIERANIE WSZYSTKICH RECENZJI UZYTKOWNIKA 
 @app.get("/user/all/reviews/movie", response_model=ReviewAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
 def get_all_user_movie_reviews(id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
     print(f"[SEARCH ALL REVIEW]")
-    reviews = search_all_review(db, id_user)
-    return {"reviews": reviews}
+    review = Review(db=db, id_user=id_user)
+    return {"reviews": review.search_all()}
 
 
 # POBIERANIE WSZYSTKICH RECENZJI UZYTKOWNIKA PROFIL PUBLICZNY
 @app.get("/user/{id}/all/reviews/movie", response_model=ReviewAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
 def get_all_user_movie_reviews_by_id(id: int, db: Session = Depends(get_db)):
     print(f"[SEARCH ALL REVIEW]")
-    reviews = search_all_review(db, id)
-    return {"reviews": reviews}
+    review = Review(db=db, id_user=id)
+    return {"reviews": review.search_all()}
 
 
 # EDYCJA RECENZJI UZYTKOWNIKA
 @app.patch("/user/edit/review/movie/{id_movie}", response_model=ReviewResponseDetailsSchema, status_code=status.HTTP_201_CREATED)
 def edit_user_movie_reviews(data: ReviewEditDetailsSchema, id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
     print(f"[EDIT REVIEW]")
-    return edit_review(db, id_user, id_movie, data)
+    review = Review(db=db, id_user=id_user, id_movie=id_movie, edit_data=data)
+    return review.edit()
 
 
 # USUWANIE RECENZJI USYTKOWNIKA
 @app.delete("/user/delete/review/{id_movie}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user_review(id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
     print(f"[DELETE REVIEW]")
-    delete_review(db, id_user, id_movie)
+    review = Review(db=db, id_user=id_user, id_movie=id_movie)
+    review.delete()
 
 
 

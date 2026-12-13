@@ -7,6 +7,6 @@ class ProductionSchema(BaseModel):
     name: str
 
 # Dane o produkcjach filmow
-class MovieProductions(BaseModel):
+class MovieProductionsSchema(BaseModel):
     id_production: int
     id_movie: int

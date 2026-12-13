@@ -1,29 +1,29 @@
-from pydantic import BaseModel
-from typing import Optional, List
+from pydantic import BaseModel, ConfigDict
+from typing import List
 from datetime import date
 
 
 class MovieShortSearchSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
     id: int
     title: str
     release_date: date
 
-    class Config:
-        from_attributes = True
 
 class PersonShortSearchSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
 
-    class Config:
-        from_attributes = True
 
 class UserShortSearchSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     nickname: str
 
-    class Config:
-        from_attributes = True
 
 class SearchSchema(BaseModel):
     movie: List[MovieShortSearchSchema] = []

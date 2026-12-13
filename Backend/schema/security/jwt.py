@@ -1,13 +1,13 @@
 from pydantic import BaseModel
 
 
-class RefreshTokenRequest(BaseModel):
+class RefreshTokenRequestSchema(BaseModel):
   refresh_token: str
   token_type: str = "bearer"
 
-class TokenResponse(BaseModel):
+class TokenResponseSchema(BaseModel):
   access_token: str
   token_type: str = "bearer"
 
-class TokenData(BaseModel):
+class TokenDataSchema(BaseModel):
   token: str

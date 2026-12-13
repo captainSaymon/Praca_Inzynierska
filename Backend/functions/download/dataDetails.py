@@ -1,10 +1,12 @@
 import asyncio
 import httpx
 
-from functions.basic import get_max_id, search_id, read_element, save_data_to_database
-from functions.download.basic import send_async_request
+from functions.basic import BasicMetods
 from schema.movie.person import PersonDetailsSchema
 from schema.movie.movie import MovieDetailsSchema
+from schema.movie.genre import MovieGenresSchema
+from schema.movie.production import ProductionSchema, MovieProductionsSchema
+from schema.movie.cast import CastSchema
 from database.model.movie.movie import MovieModel
 from database.model.movie.person import PersonModel
 from database.model.movie.model import ArrayMovie, ArrayPerson
@@ -12,10 +14,11 @@ from database.model.movie.cast import CastModel
 from database.model.movie.movie_genres import MovieGenresModel
 from database.model.movie.movie_production import MovieProductionModel
 from database.model.movie.production import ProductionModel
+from functions.download.basic import BasicDownlaodFunctions
 
 
 
-# pobieranie danych o filmach
+# POBEIRANIE DANYCH O PERSON I MOVIE
 async def get_data(db, start: bool, api_key, url):
     number_limits: int = 30
     limits = httpx.Limits(max_keepalive_connections=number_limits, max_connections=100)
@@ -40,15 +43,15 @@ async def get_data(db, start: bool, api_key, url):
             return {"[ERROR]": "zla nazwa"}
 
         # ID od ktorego pobieramy dane
-        start_id = None
+        start_id = None     
         
         if start:
-            start_id = get_max_id(db, table_data)
+            start_id = BasicMetods.get_max_id(db, table_data)
             print(f"[DATA] MAX ID: {start_id}")
 
         tasks = []
 
-        async for element in read_element(table_id, db):
+        async for element in BasicMetods.read_element(table_id, db):
             id = element.id
 
             if start_id and start_id > id:
@@ -56,7 +59,7 @@ async def get_data(db, start: bool, api_key, url):
 
             url_data = url.format(ID=id)
 
-            task = asyncio.create_task(send_async_request(client, url_data, semaphore, params))
+            task = asyncio.create_task(BasicMetods.send_async_request(client, url_data, semaphore, params))
             tasks.append((id, task))
 
 
@@ -68,16 +71,10 @@ async def get_data(db, start: bool, api_key, url):
                     result = response.json()
 
                     if action == 'movie':
-                        movie_data = _convert_to_schema_movie(result)
-                        await _clean_person_form_list(movie_data, db)
-                        await _save_data(table_data, movie_data, db)
-                        await _save_genre_data(movie_data.genres, movie_data.id, db)
-                        await _save_and_create_production_data(movie_data.production, movie_data.id, db)
-                        await _save_cast_data(movie_data.cast, movie_data.id, db)
-                        
+                        await _movie_data(result, MovieModel, db)
+
                     elif action == 'person':
-                        person_data = _convert_to_schema_person(result)
-                        await _save_data(table_data, person_data, db)
+                        await _person_data(result, PersonModel, db)
 
                     else:
                         print({'ERROR': 'Nie ma danych do wyszukania'})
@@ -89,77 +86,62 @@ async def get_data(db, start: bool, api_key, url):
                 print(f"[ERROR] {item_id}: {e}")
 
 
-# zmniejeszenie ilości aktorów/twórców kierujac sie popularnoscia
-async def _clean_person_form_list(data: MovieDetailsSchema, db):
-    data.cast = await _clean_array_by_id(data.cast, db, ArrayPerson)
 
 
-# czszczenie listy po id z dostepnej tablicy
-async def _clean_array_by_id(array, db, table):
-    result = []
-    for person in array:
-        person_id = person.id  
-        search_result = await search_id(person_id, db, table)
-        
-        if search_result:
-            result.append(person)
-            
-    return result
-    
-
-# konwersja 
-def _convert_to_schema_movie(data):
-    return MovieDetailsSchema.model_validate(data)
 
 
-# konwersja
-def _convert_to_schema_person(data):
-    return PersonDetailsSchema.model_validate(data)
+# INSTRUKCJE DLA FILMOW
+async def _movie_data(result, table, db):
+    data = BasicMetods.convert_to_schema(result, MovieDetailsSchema)
+    await BasicDownlaodFunctions.clean_person_form_list(data, db)
+    is_exist_movie = await BasicDownlaodFunctions.save_data(MovieModel, data, db)
+
+    if not is_exist_movie:
+        await BasicDownlaodFunctions.update_data(db, table, data)
+
+    await _save_genre_data(data.genres, data.id, db)
+    await _save_and_create_production_data(data.production, data.id, db)
+    await _save_cast_data(data.cast, data.id, db)
 
 
-# zapis danych do bazy
-async def _save_data(table, data, db):
-    kwargs = (data.model_dump() if hasattr(data, "model_dump") else data.dict())
-    for key in ("cast", "genres", "production"):
-        kwargs.pop(key, None)
+# INSTRUKCJE DLA PERSON
+async def _person_data(result, table, db):
+    data = BasicMetods.convert_to_schema(result, PersonDetailsSchema)
+    is_exist_person = await BasicDownlaodFunctions.save_data(table, data, db)
 
-    await save_data_to_database(db, table, kwargs)
+    if not is_exist_person:
+        await BasicDownlaodFunctions.update_data(db, table, data)
 
 
+
+# AKTORZY I TWORCY
 async def _save_cast_data(cast, id, db):
+    extra = {"character": "character", "department": "department", "credit_order": "order"}
     for person in cast:
-        row_data = {
-            "id_person": person.id,
-            "id_movie": id,
-            "character": person.character,
-            "department": person.known_for_department,
-            "credit_order": person.order,
-        }
+        if person.character and not person.department:
+            person.department = 'Actor'
 
-        await save_data_to_database(db, CastModel, row_data)
+    await BasicDownlaodFunctions.set_data_or_delete_old_or_update(cast, id, db, CastModel, CastSchema, "id_person", extra)
 
 
+
+# GATUNEK
 async def _save_genre_data(genres, id, db):
-    for genre in genres:
-        row_data = {
-            "id_genre": genre.id,
-            "id_movie": id,
-        }
-
-        await save_data_to_database(db, MovieGenresModel, row_data)
+    await BasicDownlaodFunctions.set_data_or_delete_old_or_update(genres, id, db, MovieGenresModel, MovieGenresSchema, "id_genre")
 
 
+
+
+# PRODUKCJA
 async def _save_and_create_production_data(production, id, db):
-    add_production = {
-        "id": production.id,
-        "name": production.name,
-    }
+    add_production = ProductionSchema(id=production.id, name=production.name)
+    is_exist = await BasicMetods.save_data_to_database(db, ProductionModel, add_production)
 
-    await save_data_to_database(db, ProductionModel, add_production)
+    if not is_exist:
+        existing_production = await BasicMetods.check_existing(db, ProductionModel, add_production.model_dump())
+        existing_production = BasicMetods.convert_to_schema(existing_production, ProductionSchema)
+
+        if existing_production != add_production:
+            await BasicDownlaodFunctions.update_data(db, ProductionModel, add_production)
     
-    movie_production = {
-        "id_production": production.id,
-        "id_movie": id,
-    }
-
-    await save_data_to_database(db, MovieProductionModel, movie_production)
+    await BasicDownlaodFunctions.set_data_or_delete_old_or_update([add_production], id, db, MovieProductionModel, MovieProductionsSchema, "id_production")

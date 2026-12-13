@@ -9,18 +9,18 @@ class Item(BaseModel):
 
 
 class CastMemberItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
-    role_type: Optional[str] = None
     character: Optional[str] = None
-    known_for_department: Optional[str] = None
-    job: Optional[str] = None
+    department: Optional[str] = None
     order: Optional[int] = Field(default=None, alias="credit_order")
-
-    model_config = ConfigDict(populate_by_name=True)
 
 
 class MovieDetailsSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
     adult: bool
     budget: Optional[int] = 0
     id: int
@@ -44,8 +44,6 @@ class MovieDetailsSchema(BaseModel):
     production: Optional[Item] = None
 
 
-
-    model_config = ConfigDict(populate_by_name=True)
 
     @model_validator(mode="before")
     @classmethod

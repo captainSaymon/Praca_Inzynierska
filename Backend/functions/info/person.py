@@ -2,52 +2,57 @@ from database.model.movie.movie import MovieModel
 from database.model.movie.person import PersonModel
 from database.model.movie.image import ImageModel
 from database.model.movie.cast import CastModel
-from functions.basic import change_to_base64
 
+from sqlalchemy.orm import Session
 from sqlalchemy import select
 
+
+class Person:
+    def __init__(self, db: Session, id: int):
+        self.db = db
+        self.id = id
     
-def person_data(db, id: int):
-    person = _get_data(db, id, PersonModel)
-    known_for_data = _person_in_movies(db, id)
-    known_for_movies = []
+    def data(self):
+        person = self._get_data(table=PersonModel)
+        known_for_data = self._person_in_movies()
+        known_for_movies = []
 
-    for el in known_for_data:
-        movie = _saerch_movie_by_id(db, el.id_movie)
-        if not movie:
-            continue
+        for el in known_for_data:
+            movie = self._saerch_movies_by_id(el.id_movie)
+            if not movie:
+                continue
 
-        known_for_movies.append({
-            "character": el.character,
-            "credit_order": el.credit_order,
-            "department": el.department,
-            "title": movie.title,
-            "release_date": movie.release_date,
-        })
+            known_for_movies.append({
+                "character": el.character,
+                "credit_order": el.credit_order,
+                "department": el.department,
+                "title": movie.title,
+                "release_date": movie.release_date,
+            })
 
-    glossary = {k: v for k, v in person.__dict__.items() if not k.startswith("_")}
-    glossary["known_for"] = known_for_movies
-    
-    return glossary
+        glossary = {k: v for k, v in person.__dict__.items() if not k.startswith("_")}
+        glossary["known_for"] = known_for_movies
+        
+        return glossary
 
-def person_image(db, id: int):
-    image = _get_data(db, id, ImageModel, type=True)
-    if not image:
-        return None
-    
-    return image.image_data
+    def image(self):
+        image = self._get_data(table = ImageModel, type=True)
+        if not image:
+            return None
+        
+        return image.image_data
 
 
-def _get_data(db, id: int, table, type: bool = False):
-    if not type:
-        return db.scalars(select(table).where(table.id == id)).first()
-    else:
-        return db.scalars(select(table).where(table.id == id, table.type_data == 'person')).first()
+    def _get_data(self, table, type: bool = False):
+        if not type:
+            return self.db.scalars(select(table).where(table.id == self.id)).first()
+        else:
+            return self.db.scalars(select(table).where(table.id == self.id, table.type_data == 'person')).first()
 
-def _person_in_movies(db, id: int):
-    result = select(CastModel).where(CastModel.id_person == id)
-    return db.execute(result).scalars().all()
+    def _person_in_movies(self):
+        result = select(CastModel).where(CastModel.id_person == self.id)
+        return self.db.execute(result).scalars().all()
 
-def _saerch_movie_by_id(db, id: int):
-    result = select(MovieModel).where(MovieModel.id == id)
-    return db.execute(result).scalars().first()
+    def _saerch_movies_by_id(self, target_id: int):
+        result = select(MovieModel).where(MovieModel.id == target_id)
+        return self.db.execute(result).scalars().first()

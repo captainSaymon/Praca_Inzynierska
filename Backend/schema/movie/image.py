@@ -1,8 +1,15 @@
 from pydantic import BaseModel, ConfigDict
 
 
-class ImagePath(BaseModel):
+class ImagePathSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    
     id: int
     path: str
 
-    model_config = ConfigDict(populate_by_name=True)
+class ImageSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    type_data: str
+    image_data: bytes

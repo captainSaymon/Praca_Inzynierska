@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import List
 
 
@@ -9,15 +9,13 @@ class RatingCreateDetailsSchema(BaseModel):
 
 # wynik oceny
 class RatingResponseDetailsSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id_movie: int
     rate: int
 
-    class Config:
-        from_attributes = True
-
 # wszystkie oceny
 class RatingAllResponseDetailsSchema(BaseModel):
-    rates: List[RatingResponseDetailsSchema] = []
+    model_config = ConfigDict(from_attributes=True)
 
-    class Config:
-        from_attributes = True
+    rates: List[RatingResponseDetailsSchema] = []

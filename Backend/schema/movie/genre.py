@@ -9,6 +9,6 @@ class GenreSchema(BaseModel):
 
 
 # Dane o gatunkach filmu
-class MovieGenres(BaseModel):
+class MovieGenresSchema(BaseModel):
     id_genre: int
     id_movie: int

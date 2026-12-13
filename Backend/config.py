@@ -26,3 +26,6 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 # KONFIGURACJA PLIKU OBRAZU UZYTKOWNIKA
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
 MAX_SIZE_BYTES = 5 * 1024 * 1024
+
+# KLUCZ
+AUTOMATION_KEY = os.getenv("AUTOMATION_KEY", "")

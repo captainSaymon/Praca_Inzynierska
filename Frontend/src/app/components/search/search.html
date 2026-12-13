@@ -1,0 +1,44 @@
+<section class="search-page">
+  <h1>Wyniki wyszukiwania dla „{{ searchService.query() }}”</h1>
+
+  @if (searchService.loading()) {
+    <p class="status-msg">Wyszukiwanie...</p>
+  } @else if (searchService.errorMessage()) {
+    <p class="alert-error" role="alert">{{ searchService.errorMessage() }}</p>
+  } @else {
+    <div class="search-results">
+      <section>
+        <h2>Filmy ({{ searchService.movies().length }})</h2>
+        @if (searchService.movies().length === 0) {
+          <p class="empty-msg">Brak pasujących filmów.</p>
+        } @else {
+          <ul class="result-list">
+            @for (item of searchService.movies(); track item.id) {
+              <li class="result-item">
+                <strong>{{ item.title }}</strong>
+                @if (item.release_date) {
+                  <span class="meta"> · {{ item.release_date | date: 'yyyy' }}</span>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section>
+        <h2>Osoby ({{ searchService.persons().length }})</h2>
+        @if (searchService.persons().length === 0) {
+          <p class="empty-msg">Brak pasujących osób.</p>
+        } @else {
+          <ul class="result-list">
+            @for (person of searchService.persons(); track person.id) {
+              <li class="result-item">
+                <strong>{{ person.name }}</strong>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+</section>

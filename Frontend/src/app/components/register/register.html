@@ -1,0 +1,51 @@
+<main class="register-page">
+  <section class="register-card">
+    <h1>Rejestracja</h1>
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="form-field">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" formControlName="email" />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <small class="field-error">Podaj poprawny adres e-mail.</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="nickname">Nickname</label>
+        <input id="nickname" type="text" formControlName="nickname" />
+        @if (form.controls.nickname.touched && form.controls.nickname.invalid) {
+          <small class="field-error">Nickname jest wymagany (min. 3 znaki).</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="password">Hasło</label>
+        <input id="password" type="password" formControlName="password" />
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <small class="field-error">Hasło jest wymagane (min. 6 znaków).</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="birthday">Data urodzenia</label>
+        <input id="birthday" type="date" formControlName="birthday" />
+        @if (form.controls.birthday.touched && form.controls.birthday.invalid) {
+          <small class="field-error">Wybierz datę urodzenia.</small>
+        }
+      </div>
+
+      @if (errorMessage()) {
+        <p class="alert-error">{{ errorMessage() }}</p>
+      }
+
+      <button type="submit" [disabled]="loading()">
+        {{ loading() ? 'Rejestrowanie...' : 'Zarejestruj się' }}
+      </button>
+
+      <p class="auth-footer">
+        Masz już konto? <a routerLink="/login">Zaloguj się</a>
+      </p>
+    </form>
+  </section>
+</main>

@@ -1,0 +1,44 @@
+<nav class="navbar">
+  <a routerLink="/" class="brand" (click)="clearSearch()">
+    <span>MovieCheck</span>
+  </a>
+
+  <div class="nav-search">
+    <input
+      type="search"
+      [formControl]="searchControl"
+      placeholder="Szukaj filmu lub osoby..."
+      aria-label="Szukaj filmu lub osoby"
+    />
+    @if (searchControl.value) {
+      <button
+        type="button"
+        class="clear-btn"
+        (click)="clearSearch()"
+        aria-label="Wyczyść wyszukiwanie"
+      >
+        ×
+      </button>
+    }
+  </div>
+
+  <div class="nav-links">
+    @if (authService.isAuthenticated()) {
+      <button type="button" class="nav-link logout-btn" (click)="logout()">
+        Wyloguj
+      </button>
+    } @else {
+      <a routerLink="/login" routerLinkActive="active" class="nav-link" (click)="clearSearch()">
+        Logowanie
+      </a>
+      <a
+        routerLink="/register"
+        routerLinkActive="active"
+        class="nav-link register-link"
+        (click)="clearSearch()"
+      >
+        Rejestracja
+      </a>
+    }
+  </div>
+</nav>

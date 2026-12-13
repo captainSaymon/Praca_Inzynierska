@@ -1,0 +1,9 @@
+<app-navbar />
+
+<main>
+  @if (searchService.isSearching()) {
+    <app-search />
+  } @else {
+    <app-movies />
+  }
+</main>

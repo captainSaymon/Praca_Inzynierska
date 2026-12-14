@@ -16,8 +16,12 @@ class BasicTestMethods:
 
 
     @staticmethod
-    def get_image(is_edit: bool = True):
-        name = "test_profile.jpg" if is_edit else "test_edit_profile.jpg"
+    def get_image(is_edit: bool = True, name: str | None = None):
+        if is_edit and not name:
+            name = "test_profile.jpg"
+        elif not is_edit and not name:
+            name = "test_edit_profile.jpg"
+            
         content = "image/jpeg"
         filepath = PATH/name
 

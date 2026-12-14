@@ -27,3 +27,11 @@ def request_delete(client: TestClient, data: dict, headers: dict[str, str]):
 
 def request_refresh_token(client: TestClient):
     return client.post("/user/refresh/token")
+
+
+def request_user_data_by_id(client: TestClient, user_id: int):
+    return client.get(f"/user/{user_id}")
+
+
+def request_user_data_by_token(client: TestClient, headers: dict[str, str]):
+    return client.get("/user", headers=headers)

@@ -49,6 +49,10 @@ def _request_delete(client, data, headers):
     return client.request("DELETE", "/user/delete", json=data, headers=headers)
 
 
+def _request_refresh_token(client):
+    return client.post("/user/refresh/token")
+
+
 
 
 
@@ -133,14 +137,16 @@ def test_login_incorrect(client, register_data):
 def test_logout_correct(client, register_data):
     # ARRANGE
     register_response = _request_register(client, register_data)
-    token = register_response.cookies.get("refresh_token")
+    cookies = register_response.headers.get("set-cookie")
+    token = cookies.split("refresh_token=")[1].split(";")[0]
 
     # ACT
     response = _request_logout(client)
+    set_cookie = response.headers.get("set-cookie")
 
     # ASSERT
     assert response.status_code == 204
-    set_cookie = response.headers.get("set-cookie", "")
+    assert token is not None
     assert "refresh_token=" in set_cookie
     assert "Path=/user" in set_cookie
     assert ("Max-Age=0" in set_cookie) or ("expires=" in set_cookie.lower())
@@ -183,7 +189,6 @@ def test_delete_correct(client, register_data):
     # ARRANGE
     register = _request_register(client, register_data)
     token = register.json().get("access_token")
-
     headers = _auth_headers(token)
     delete_data = {"password": register_data["password"]}
 
@@ -192,3 +197,26 @@ def test_delete_correct(client, register_data):
 
     # ASSERT
     assert response.status_code == 204
+
+
+# odswiezanie tokenu
+def test_refresh_token(client, register_data):
+    # ARRANGE
+    register = _request_register(client, register_data)
+    assert register.status_code == 201
+
+    cookies = register.headers.get("set-cookie")
+    token = cookies.split("refresh_token=")[1].split(";")[0]
+    client.cookies.set("refresh_token", token, path="/user")
+
+    # ACT
+    response = _request_refresh_token(client)
+    token_data = response.json()
+
+    # ASSERT
+    assert response.status_code == 200
+    assert "access_token" in token_data
+    assert isinstance(token_data["access_token"], str)
+    assert token_data.get("token_type", "").lower() == "bearer"
+    assert "refresh_token=" in cookies
+    assert "Path=/user" in cookies

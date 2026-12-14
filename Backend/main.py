@@ -200,6 +200,14 @@ def user_data(id: int, db: Session = Depends(get_db)):
     return user.get_user()
 
 
+# DANE UZYTKOWNIKA Z TOKENEM
+@app.get("/user", status_code=status.HTTP_200_OK)
+def user_data(id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
+    print(f"[LOGIN DATA]")
+    user = User(db=db, id=id)
+    return user.get_user()
+
+
 # EDYCJA UZYTKOWNIKA
 @app.patch("/user/edit", response_model=UsersResponseDetailsSchema, status_code=status.HTTP_202_ACCEPTED)
 def edit_user(data: UsersUpdateDetailsSchema, id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):

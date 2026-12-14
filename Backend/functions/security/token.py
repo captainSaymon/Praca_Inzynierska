@@ -54,6 +54,6 @@ def _create_jwt(id: int, nickname: str, type: str, expires: timedelta, type_toke
     encoded_jwt = jwt.encode(payload, secret_key, algorithm)
 
     if type_token:
-        return TokenResponseSchema(access_token=encoded_jwt)
+        return TokenResponseSchema(access_token=encoded_jwt, id=id)
     else:
         return RefreshTokenRequestSchema(refresh_token=encoded_jwt)

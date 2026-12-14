@@ -35,3 +35,7 @@ def request_user_data_by_id(client: TestClient, user_id: int):
 
 def request_user_data_by_token(client: TestClient, headers: dict[str, str]):
     return client.get("/user", headers=headers)
+
+
+def request_user_create_image_profile(client: TestClient, headers: dict[str, str], image: dict):
+    return client.post("/user/create/profile/image", headers=headers, files=image)

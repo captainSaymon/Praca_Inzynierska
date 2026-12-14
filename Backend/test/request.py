@@ -47,3 +47,7 @@ def request_user_image_profile_by_id(client: TestClient, user_id: int):
 
 def request_user_image_profile_by_token(client: TestClient, headers: dict[str, str]):
     return client.get(f"/user/profile/image", headers=headers)
+
+
+def request_user_edit_image_profile(client: TestClient, headers: dict[str, str], image: dict):
+    return client.patch("/user/edit/profile/image", headers=headers, files=image)

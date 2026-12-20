@@ -15,13 +15,20 @@ class ListUser:
         self.id_user = id_user
         self.id_movie = id_movie
 
-    def get_list(self):
-        array = self.db.execute(select(self.TableModel).where(self.TableModel.id_user == self.id_user)).scalars().all()
+    def get_list(self, page: int = 0, number_per_page: int = 10):
+        skip = page * number_per_page
+        query = (select(self.TableModel).where(self.TableModel.id_user == self.id_user).offset(skip).limit(number_per_page))
+        array = self.db.execute(query).scalars().all()
 
         if not array:
             raise HTTPException(status_code=404, detail="Użytkownik nie posaida żadnych filmów na liście")
 
         return [ListElementSchema.model_validate(row) for row in array]
+
+
+    def check(self):
+        return self.db.execute(select(self.TableModel).where(self.TableModel.id_user == self.id_user, self.TableModel.id_movie == self.id_movie)).scalars().first()
+
 
     def add_movie(self):
         self.search_movie_in_list()

@@ -6,6 +6,5 @@ from datetime import date
 class ListElementSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id_user: int
     id_movie: int
     added_date: date

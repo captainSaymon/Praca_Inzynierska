@@ -3,7 +3,7 @@ import string
 
 from pathlib import Path
 
-PATH = Path(__file__).resolve().parent / "user" / "assets"
+PATH = Path(__file__).resolve().parent / "integration" / "user" / "assets"
 
 
 

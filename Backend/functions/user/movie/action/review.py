@@ -46,9 +46,12 @@ class Review:
         if self.search():
             raise HTTPException(status_code=409, detail="Taka recenzja istnieje")
 
-    def search_all(self):
+    def search_all(self, page: int = 0, number_per_page: int = 10):
+        skip = page * number_per_page
+        
         # sprawdzanie czy uzytkwonika dal jakas recenzje
-        reviews = self.db.execute(select(ReviewModel).where((ReviewModel.id_user == self.id_user))).scalars().all()
+        query = (select(ReviewModel).where(ReviewModel.id_user == self.id_user).offset(skip).limit(number_per_page))
+        reviews = self.db.execute(query).scalars().all()
 
         if not reviews:
             raise HTTPException(status_code=404, detail="Użytkownik nie posaida żadnych recenzji")

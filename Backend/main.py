@@ -282,10 +282,18 @@ def get_user_movie_rating_amount(id_user: int, db: Session = Depends(get_db)):
 
 # POBIERANIE WSZYSTKICH OCEN UZYTKOWNIKA PROFIL PUBLICZNY
 @app.get("/rating/all/movie/user/{id_user}", response_model=RatingAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
-def get_all_user_movie_rating_by_id(id_user: int, db: Session = Depends(get_db)):
+def get_all_user_movie_rating_by_id(id_user: int, db: Session = Depends(get_db), page: int = 0, number_per_page: int = 10):
     print(f"[SEARCH ALL RATING]")
     rating = Rating(db=db, id_user=id_user)
-    return rating.search_all()
+    return rating.search_all(page, number_per_page)
+
+
+# POBIERANIE OCENY UZYTKOWNIKA
+@app.get("/rating/movie/{id_movie}/user", response_model=RatingResponseDetailsSchema, status_code=status.HTTP_200_OK)
+def get_user_movie_rating(id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
+    print(f"[SEARCH RATING USER CURRENT MOVIE]")
+    rating = Rating(db=db, id_user=id_user, id_movie=id_movie)
+    return rating.search()
 
 
 
@@ -293,7 +301,7 @@ def get_all_user_movie_rating_by_id(id_user: int, db: Session = Depends(get_db))
 
 
 # UTWORZENIE RECENZJI
-@app.post("/user/review/movie", status_code=status.HTTP_201_CREATED)
+@app.post("/review/movie", status_code=status.HTTP_201_CREATED)
 def create_user_movie_review(data: ReviewCreateDetailsSchema, id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
     print(f"[CREATE REVIEW]")
     review = Review(db=db, data=data, id_user=id)
@@ -301,41 +309,33 @@ def create_user_movie_review(data: ReviewCreateDetailsSchema, id: Annotated[int,
 
 
 # POBRANIE RECENZJI UZYTKOWNIKA KONKRETNEGO FILMU
-@app.get("/user/review/movie/{id_movie}", response_model=ReviewResponseDetailsSchema, status_code=status.HTTP_200_OK)
-def get_user_movie_reviews(id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
+@app.get("/review/movie/{id_movie}/user/{id_user}", response_model=ReviewResponseDetailsSchema, status_code=status.HTTP_200_OK)
+def get_user_movie_reviews(id_user: int, id_movie: int, db: Session = Depends(get_db)):
     print(f"[SEARCH REVIEW]: movie {id_movie}")
     review = Review(db=db, id_user=id_user, id_movie=id_movie)
     return review.search()
 
 
 # POBIERANIE WSZYSTKICH RECENZJI UZYTKOWNIKA 
-@app.get("/user/all/reviews/movie", response_model=ReviewAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
-def get_all_user_movie_reviews(id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
-    print(f"[SEARCH ALL REVIEW]")
+@app.get("/review/all/movie/user/{id_user}", response_model=ReviewAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
+def get_all_user_movie_reviews(id_user: int, db: Session = Depends(get_db), page: int = 0, number_per_page: int = 10):
+    print(f"[SEARCH ALL REVIEW]: user {id_user}")
     review = Review(db=db, id_user=id_user)
-    return {"reviews": review.search_all()}
-
-
-# POBIERANIE WSZYSTKICH RECENZJI UZYTKOWNIKA PROFIL PUBLICZNY
-@app.get("/user/{id}/all/reviews/movie", response_model=ReviewAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
-def get_all_user_movie_reviews_by_id(id: int, db: Session = Depends(get_db)):
-    print(f"[SEARCH ALL REVIEW]")
-    review = Review(db=db, id_user=id)
-    return {"reviews": review.search_all()}
+    return {"reviews": review.search_all(page, number_per_page)}
 
 
 # EDYCJA RECENZJI UZYTKOWNIKA
-@app.patch("/user/edit/review/movie/{id_movie}", response_model=ReviewResponseDetailsSchema, status_code=status.HTTP_201_CREATED)
+@app.patch("/review/edit/movie/{id_movie}", response_model=ReviewResponseDetailsSchema, status_code=status.HTTP_201_CREATED)
 def edit_user_movie_reviews(data: ReviewEditDetailsSchema, id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
-    print(f"[EDIT REVIEW]")
+    print(f"[EDIT REVIEW]: movie {id_movie}")
     review = Review(db=db, id_user=id_user, id_movie=id_movie, edit_data=data)
     return review.edit()
 
 
 # USUWANIE RECENZJI USYTKOWNIKA
-@app.delete("/user/delete/review/{id_movie}", status_code=status.HTTP_204_NO_CONTENT)
+@app.delete("/review/delete/movie/{id_movie}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user_review(id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
-    print(f"[DELETE REVIEW]")
+    print(f"[DELETE REVIEW]: movie {id_movie}")
     review = Review(db=db, id_user=id_user, id_movie=id_movie)
     review.delete()
 

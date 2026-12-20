@@ -1,6 +1,6 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select, func
 from fastapi import HTTPException
 
 from schema.movie.rating import RatingCreateDetailsSchema
@@ -38,11 +38,6 @@ class Rating:
         
         return new_rating
 
-
-    def search(self):
-        # sprawdzanie czy dane dwa id sa w bazie
-        return self.db.get(RatingModel, (self.id_user, self.id_movie))
-
     def _not_exsist(self):
         if self.search():
             raise HTTPException(status_code=404, detail="Nie ma takiej oceny")
@@ -58,4 +53,8 @@ class Rating:
         if not rates:
             raise HTTPException(status_code=404, detail="Użytkownik nie posaida żadnych ocen")
 
-        return rates
+        return {"rates": rates}
+
+    def count_rates(self):
+        result = self.db.execute(select(func.count()).select_from(RatingModel).where(RatingModel.id_user == self.id_user)).scalar_one()
+        return {"user_amount_rates": result}

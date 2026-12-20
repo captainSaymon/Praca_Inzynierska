@@ -24,6 +24,7 @@ from functions.security.key import verification_key
 from functions.user.profile_image import ProfileImage
 from functions.user.movie.lists.watchlist import Watchlist
 from functions.user.movie.lists.favorite import Favorite
+from functions.info.rating import count_rates
 
 from schema.user.search import SearchSchema
 from schema.movie.rating import RatingResponseDetailsSchema, RatingCreateDetailsSchema, RatingAllResponseDetailsSchema
@@ -243,15 +244,6 @@ def get_profile_image_by_id(id: int, db: Session = Depends(get_db)):
     return Response(content=image.image_data, media_type="image/jpeg")
 
 
-# POBIERANIE OBRAZU PROFILU UZYTKOWNIKA
-@app.get("/user/profile/image", status_code=status.HTTP_200_OK)
-def get_profile_image(id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
-    print(f"[GET PROFILE IMAGE]")
-    profileImage = ProfileImage(db, id)
-    image = profileImage.get_profile_image()
-    return Response(content=image.image_data, media_type="image/jpeg")
-
-
 # EDYTOWANIE OBRAZU PROFILU UZYTKOWNIKA
 @app.patch("/user/edit/profile/image", status_code=status.HTTP_202_ACCEPTED)
 async def edit_profile_image(id: Annotated[int, Depends(get_id_from_token)], image: Annotated[UploadFile, File(...)], db: Session = Depends(get_db)):
@@ -266,35 +258,34 @@ async def edit_profile_image(id: Annotated[int, Depends(get_id_from_token)], ima
 
 
 # USTAWIANIE OCENY
-@app.post("/user/rating/movie", status_code=status.HTTP_201_CREATED)
+@app.post("/rating/movie", status_code=status.HTTP_201_CREATED)
 def create_user_movie_rating(data: RatingCreateDetailsSchema, id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
     print(f"[CREATE RATING]")
     rating = Rating(db=db, data=data, id_user=id)
     rating.create()
 
 
-# POBRANIE OCENY UZYTKOWNIKA KONKRETNEGO FILMU
-@app.get("/user/rating/movie/{id_movie}", response_model=RatingResponseDetailsSchema, status_code=status.HTTP_200_OK)
-def get_user_movie_rating(id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
-    print(f"[SEARCH RATING]: movie {id_movie}")
-    rating = Rating(db=db, id_user=id_user, id_movie=id_movie)
-    return rating.search()
+# POBRANIE ILOSCI OCEN KONKRETNEGO FILMU
+@app.get("/rating/movie/{id_movie}/amount", status_code=status.HTTP_200_OK)
+def get_movie_rating_amount(id_movie: int, db: Session = Depends(get_db)):
+    print(f"[AMOUNT RATING]: movie {id_movie}")
+    return count_rates(db=db, id_movie=id_movie)
 
 
-# POBIERANIE WSZYSTKICH OCEN UZYTKOWNIKA
-@app.get("/user/all/rating/movie", response_model=RatingAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
-def get_all_user_movie_rating(id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
-    print(f"[SEARCH ALL RATING]")
+# POBRANIE ILOSCI OCEN UZYTKOWNIKA
+@app.get("/rating/user/{id_user}/movie/amount", status_code=status.HTTP_200_OK)
+def get_user_movie_rating_amount(id_user: int, db: Session = Depends(get_db)):
+    print(f"[AMOUNT RATING]: user {id_user}")
     rating = Rating(db=db, id_user=id_user)
-    return {"rates": rating.search_all()}
+    return rating.count_rates()
 
 
 # POBIERANIE WSZYSTKICH OCEN UZYTKOWNIKA PROFIL PUBLICZNY
-@app.get("/user/{id}/all/rating/movie", response_model=RatingAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
-def get_all_user_movie_rating_by_id(id: int, db: Session = Depends(get_db)):
+@app.get("/rating/all/movie/user/{id_user}", response_model=RatingAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
+def get_all_user_movie_rating_by_id(id_user: int, db: Session = Depends(get_db)):
     print(f"[SEARCH ALL RATING]")
-    rating = Rating(db=db, id_user=id)
-    return {"rates": rating.search_all()}
+    rating = Rating(db=db, id_user=id_user)
+    return rating.search_all()
 
 
 

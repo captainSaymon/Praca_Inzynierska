@@ -1,6 +1,6 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select, func
 from fastapi import HTTPException
 
 from schema.movie.rating import RatingCreateDetailsSchema
@@ -38,11 +38,6 @@ class Rating:
         
         return new_rating
 
-
-    def search(self):
-        # sprawdzanie czy dane dwa id sa w bazie
-        return self.db.get(RatingModel, (self.id_user, self.id_movie))
-
     def _not_exsist(self):
         if self.search():
             raise HTTPException(status_code=404, detail="Nie ma takiej oceny")
@@ -51,11 +46,29 @@ class Rating:
         if self.search():
             raise HTTPException(status_code=409, detail="Taka ocena istnieje")
 
-    def search_all(self):
-        # sprawdzanie czy nazwa uzytkwonika jest w bazie
-        rates = self.db.execute(select(RatingModel).where((RatingModel.id_user == self.id_user))).scalars().all()
+    def search_all(self, page: int = 0, number_per_page: int = 10):
+        skip = page * number_per_page
+
+        query = (select(RatingModel).where(RatingModel.id_user == self.id_user).offset(skip).limit(number_per_page))
+        rates = self.db.execute(query).scalars().all()
 
         if not rates:
             raise HTTPException(status_code=404, detail="Użytkownik nie posaida żadnych ocen")
 
-        return rates
+        return {"rates": rates}
+
+    def search(self): 
+        rate = self.db.execute(select(RatingModel).where(RatingModel.id_user == self.id_user, RatingModel.id_movie == self.id_movie)).scalars().first()
+
+        if not rate:
+            raise HTTPException(status_code=404, detail="Użytkownik nie posaida żadnych ocen dla danego filmu")
+
+        return rate
+
+    def count_rates(self):
+        result = self.db.execute(select(func.count()).select_from(RatingModel).where(RatingModel.id_user == self.id_user)).scalar_one()
+        
+        if not result:
+            raise HTTPException(status_code=404, detail="Użytkownik nie posaida żadnych ocen")
+
+        return {"user_amount_rates": result}

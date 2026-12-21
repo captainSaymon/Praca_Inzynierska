@@ -1,4 +1,4 @@
-from config import url_movie_ids, url_person_ids, api_key, url_movie_details, url_person_details, url_genre_ids, url_image
+from config import url_movie_ids, url_person_ids, api_key, url_movie_details, url_person_details, url_genre_ids, url_image, PAGE_ELEMENTS_AMOUNT
 
 from sqlalchemy.orm import Session
 from typing import Optional, Annotated
@@ -24,6 +24,7 @@ from functions.security.key import verification_key
 from functions.user.profile_image import ProfileImage
 from functions.user.movie.lists.watchlist import Watchlist
 from functions.user.movie.lists.favorite import Favorite
+from functions.info.rating import count_rates
 
 from schema.user.search import SearchSchema
 from schema.movie.rating import RatingResponseDetailsSchema, RatingCreateDetailsSchema, RatingAllResponseDetailsSchema
@@ -113,7 +114,7 @@ def save_person_data_to_database(background_tasks: BackgroundTasks, db: Session 
 
 @app.get("/pages/movie")
 @app.get("/filters/movie")
-def get_movie_data_for_pages(db: Session = Depends(get_db), page: int = 0, number_per_page: int = 10, genre: str | None = None, decade: int | None = None, year: int | None = None, new: bool | None = False, production: str | None = None):
+def get_movie_data_for_pages(db: Session = Depends(get_db), page: int = 0, number_per_page: int = PAGE_ELEMENTS_AMOUNT, genre: str | None = None, decade: int | None = None, year: int | None = None, new: bool | None = False, production: str | None = None):
     return movie_pages(db, page, number_per_page, genre, decade, year, new, production)
 
 
@@ -193,34 +194,34 @@ def refresh_user_token(refresh_token: str | None = Cookie(default=None), db: Ses
 
 
 # DANE UZYTKOWNIKA
-@app.get("/user/{id}", status_code=status.HTTP_200_OK)
-def user_data(id: int, db: Session = Depends(get_db)):
-    print(f"[LOGIN DATA]")
-    user = User(db=db, id=id)
+@app.get("/user/{id_user}", status_code=status.HTTP_200_OK)
+def user_data(id_user: int, db: Session = Depends(get_db)):
+    print(f"[LOGIN DATA] user {id_user}")
+    user = User(db=db, id=id_user)
     return user.get_user()
 
 
 # DANE UZYTKOWNIKA Z TOKENEM
 @app.get("/user", status_code=status.HTTP_200_OK)
-def user_data(id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
-    print(f"[LOGIN DATA]")
-    user = User(db=db, id=id)
+def user_data(id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
+    print(f"[LOGIN DATA] user {id_user}")
+    user = User(db=db, id=id_user)
     return user.get_user()
 
 
 # EDYCJA UZYTKOWNIKA
 @app.patch("/user/edit", response_model=UsersResponseDetailsSchema, status_code=status.HTTP_202_ACCEPTED)
-def edit_user(data: UsersUpdateDetailsSchema, id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
-    print(f"[EDIT USER]")
-    user = User(db=db, data=data, id=id)
+def edit_user(data: UsersUpdateDetailsSchema, id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
+    print(f"[EDIT USER] user {id_user}")
+    user = User(db=db, data=data, id=id_user)
     return user.edit()
 
 
 # USUWANIE UZYTKOWNIKA
 @app.delete("/user/delete", status_code=status.HTTP_204_NO_CONTENT)
-def delete_user(id: Annotated[int, Depends(get_id_from_token)], data: UserDeleteDetailsSchema, db: Session = Depends(get_db)):
-    print(f"[DELETE USER]")
-    user = User(db=db, id=id, data=data)
+def delete_user(id_user: Annotated[int, Depends(get_id_from_token)], data: UserDeleteDetailsSchema, db: Session = Depends(get_db)):
+    print(f"[DELETE USER] user {id_user}")
+    user = User(db=db, id=id_user, data=data)
     user.delete()
 
 
@@ -243,15 +244,6 @@ def get_profile_image_by_id(id: int, db: Session = Depends(get_db)):
     return Response(content=image.image_data, media_type="image/jpeg")
 
 
-# POBIERANIE OBRAZU PROFILU UZYTKOWNIKA
-@app.get("/user/profile/image", status_code=status.HTTP_200_OK)
-def get_profile_image(id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
-    print(f"[GET PROFILE IMAGE]")
-    profileImage = ProfileImage(db, id)
-    image = profileImage.get_profile_image()
-    return Response(content=image.image_data, media_type="image/jpeg")
-
-
 # EDYTOWANIE OBRAZU PROFILU UZYTKOWNIKA
 @app.patch("/user/edit/profile/image", status_code=status.HTTP_202_ACCEPTED)
 async def edit_profile_image(id: Annotated[int, Depends(get_id_from_token)], image: Annotated[UploadFile, File(...)], db: Session = Depends(get_db)):
@@ -266,35 +258,42 @@ async def edit_profile_image(id: Annotated[int, Depends(get_id_from_token)], ima
 
 
 # USTAWIANIE OCENY
-@app.post("/user/rating/movie", status_code=status.HTTP_201_CREATED)
-def create_user_movie_rating(data: RatingCreateDetailsSchema, id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
+@app.post("/rating/movie", status_code=status.HTTP_201_CREATED)
+def create_user_movie_rating(data: RatingCreateDetailsSchema, id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
     print(f"[CREATE RATING]")
-    rating = Rating(db=db, data=data, id_user=id)
+    rating = Rating(db=db, data=data, id_user=id_user)
     rating.create()
 
 
-# POBRANIE OCENY UZYTKOWNIKA KONKRETNEGO FILMU
-@app.get("/user/rating/movie/{id_movie}", response_model=RatingResponseDetailsSchema, status_code=status.HTTP_200_OK)
-def get_user_movie_rating(id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
-    print(f"[SEARCH RATING]: movie {id_movie}")
-    rating = Rating(db=db, id_user=id_user, id_movie=id_movie)
-    return rating.search()
+# POBRANIE ILOSCI OCEN KONKRETNEGO FILMU
+@app.get("/rating/movie/{id_movie}/amount", status_code=status.HTTP_200_OK)
+def get_movie_rating_amount(id_movie: int, db: Session = Depends(get_db)):
+    print(f"[AMOUNT MOVIE RATING] movie {id_movie}")
+    return count_rates(db=db, id_movie=id_movie)
 
 
-# POBIERANIE WSZYSTKICH OCEN UZYTKOWNIKA
-@app.get("/user/all/rating/movie", response_model=RatingAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
-def get_all_user_movie_rating(id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
-    print(f"[SEARCH ALL RATING]")
+# POBRANIE ILOSCI OCEN UZYTKOWNIKA
+@app.get("/rating/user/{id_user}/movie/amount", status_code=status.HTTP_200_OK)
+def get_user_movie_rating_amount(id_user: int, db: Session = Depends(get_db)):
+    print(f"[AMOUNT USER RATING] user {id_user}")
     rating = Rating(db=db, id_user=id_user)
-    return {"rates": rating.search_all()}
+    return rating.count_rates()
 
 
 # POBIERANIE WSZYSTKICH OCEN UZYTKOWNIKA PROFIL PUBLICZNY
-@app.get("/user/{id}/all/rating/movie", response_model=RatingAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
-def get_all_user_movie_rating_by_id(id: int, db: Session = Depends(get_db)):
-    print(f"[SEARCH ALL RATING]")
-    rating = Rating(db=db, id_user=id)
-    return {"rates": rating.search_all()}
+@app.get("/rating/all/movie/user/{id_user}", response_model=RatingAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
+def get_all_user_movie_rating_by_id(id_user: int, db: Session = Depends(get_db), page: int = 0, number_per_page: int = PAGE_ELEMENTS_AMOUNT):
+    print(f"[SEARCH ALL USER RATING] user {id_user}")
+    rating = Rating(db=db, id_user=id_user)
+    return rating.search_all(page, number_per_page)
+
+
+# POBIERANIE OCENY UZYTKOWNIKA
+@app.get("/rating/movie/{id_movie}/user", response_model=RatingResponseDetailsSchema, status_code=status.HTTP_200_OK)
+def get_user_movie_rating(id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
+    print(f"[SEARCH RATING USER CURRENT MOVIE] movie {id_movie}")
+    rating = Rating(db=db, id_user=id_user, id_movie=id_movie)
+    return rating.search()
 
 
 
@@ -302,49 +301,41 @@ def get_all_user_movie_rating_by_id(id: int, db: Session = Depends(get_db)):
 
 
 # UTWORZENIE RECENZJI
-@app.post("/user/review/movie", status_code=status.HTTP_201_CREATED)
-def create_user_movie_review(data: ReviewCreateDetailsSchema, id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
+@app.post("/review/movie", status_code=status.HTTP_201_CREATED)
+def create_user_movie_review(data: ReviewCreateDetailsSchema, id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
     print(f"[CREATE REVIEW]")
-    review = Review(db=db, data=data, id_user=id)
+    review = Review(db=db, data=data, id_user=id_user)
     review.create()
 
 
 # POBRANIE RECENZJI UZYTKOWNIKA KONKRETNEGO FILMU
-@app.get("/user/review/movie/{id_movie}", response_model=ReviewResponseDetailsSchema, status_code=status.HTTP_200_OK)
-def get_user_movie_reviews(id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
-    print(f"[SEARCH REVIEW]: movie {id_movie}")
+@app.get("/review/movie/{id_movie}/user/{id_user}", response_model=ReviewResponseDetailsSchema, status_code=status.HTTP_200_OK)
+def get_user_movie_reviews(id_user: int, id_movie: int, db: Session = Depends(get_db)):
+    print(f"[SEARCH REVIEW] user {id_user} movie {id_movie}")
     review = Review(db=db, id_user=id_user, id_movie=id_movie)
     return review.search()
 
 
 # POBIERANIE WSZYSTKICH RECENZJI UZYTKOWNIKA 
-@app.get("/user/all/reviews/movie", response_model=ReviewAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
-def get_all_user_movie_reviews(id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
-    print(f"[SEARCH ALL REVIEW]")
+@app.get("/review/all/movie/user/{id_user}", response_model=ReviewAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
+def get_all_user_movie_reviews(id_user: int, db: Session = Depends(get_db), page: int = 0, number_per_page: int = PAGE_ELEMENTS_AMOUNT):
+    print(f"[SEARCH ALL REVIEW] user {id_user}")
     review = Review(db=db, id_user=id_user)
-    return {"reviews": review.search_all()}
-
-
-# POBIERANIE WSZYSTKICH RECENZJI UZYTKOWNIKA PROFIL PUBLICZNY
-@app.get("/user/{id}/all/reviews/movie", response_model=ReviewAllResponseDetailsSchema, status_code=status.HTTP_200_OK)
-def get_all_user_movie_reviews_by_id(id: int, db: Session = Depends(get_db)):
-    print(f"[SEARCH ALL REVIEW]")
-    review = Review(db=db, id_user=id)
-    return {"reviews": review.search_all()}
+    return {"reviews": review.search_all(page, number_per_page)}
 
 
 # EDYCJA RECENZJI UZYTKOWNIKA
-@app.patch("/user/edit/review/movie/{id_movie}", response_model=ReviewResponseDetailsSchema, status_code=status.HTTP_201_CREATED)
+@app.patch("/review/edit/movie/{id_movie}", response_model=ReviewResponseDetailsSchema, status_code=status.HTTP_201_CREATED)
 def edit_user_movie_reviews(data: ReviewEditDetailsSchema, id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
-    print(f"[EDIT REVIEW]")
+    print(f"[EDIT REVIEW] movie {id_movie}")
     review = Review(db=db, id_user=id_user, id_movie=id_movie, edit_data=data)
     return review.edit()
 
 
 # USUWANIE RECENZJI USYTKOWNIKA
-@app.delete("/user/delete/review/{id_movie}", status_code=status.HTTP_204_NO_CONTENT)
+@app.delete("/review/delete/movie/{id_movie}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user_review(id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
-    print(f"[DELETE REVIEW]")
+    print(f"[DELETE REVIEW] movie {id_movie}")
     review = Review(db=db, id_user=id_user, id_movie=id_movie)
     review.delete()
 
@@ -355,64 +346,68 @@ def delete_user_review(id_user: Annotated[int, Depends(get_id_from_token)], id_m
 
 
 # POBRANIE ELEMENTOW LISTY DO OBEJRZENIA
-@app.get("/user/list/watchlist", status_code=status.HTTP_200_OK)
-def get_list_watchlist(id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
+@app.get("/watchlist", status_code=status.HTTP_200_OK)
+def get_list_watchlist(id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db), page: int = 0, number_per_page: int = PAGE_ELEMENTS_AMOUNT):
     print(f"[WATCHLIST]")
     watchlist = Watchlist(db=db, id_user=id_user)
-    return watchlist.get_list()
+    return watchlist.get_list(page, number_per_page)
 
 
-# POBRANIE ELEMENTOW LISTY DO OBEJRZENIA PROFIL PUBLICZNY
-@app.get("/user/{id}/list/watchlist", status_code=status.HTTP_200_OK)
-def get_list_watchlist_by_id(id: int, db: Session = Depends(get_db)):
-    print(f"[WATCHLIST]")
-    watchlist = Watchlist(db=db, id_user=id)
-    return watchlist.get_list()
+# ELEMENT NA LISCIE
+@app.get("/watchlist/check/movie/{id_movie}", status_code=status.HTTP_200_OK)
+def check_is_on_list_watchlist(id_movie: int, id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
+    print(f"[WATCHLIST CHECK] movie {id_movie}")
+    watchlist = Watchlist(db=db, id_user=id_user, id_movie=id_movie)
+    return bool(watchlist.check())
 
 
 # DODANIE FILMU DO OBEJRZENIA
-@app.post("/user/watchlist/add/{id_movie}", status_code=status.HTTP_201_CREATED)
+@app.post("/watchlist/add/{id_movie}", status_code=status.HTTP_201_CREATED)
 def add_movie_to_watchlist(id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
-    print(f"[WATCHLIST ADD MOVIE]")
+    print(f"[WATCHLIST ADD MOVIE] movie {id_movie}")
     watchlist = Watchlist(db=db, id_user=id_user, id_movie=id_movie)
     watchlist.add_movie()
 
 
 # USUWANIE FILMU Z DO OBEJRZENIA
-@app.delete("/user/watchlist/delete/{id_movie}", status_code=status.HTTP_204_NO_CONTENT)
+@app.delete("/watchlist/delete/{id_movie}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_movie_from_watchlist(id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
-    print(f"[WATCHLIST DELETE MOVIE]")
+    print(f"[WATCHLIST DELETE MOVIE] movie {id_movie}")
     watchlist = Watchlist(db=db, id_user=id_user, id_movie=id_movie)
     watchlist.delete_movie()
 
 
+
+
+
+
 # POBRANIE ELEMENTOW LISTY ULUBIONE
-@app.get("/user/list/favorite", status_code=status.HTTP_200_OK)
-def get_list_favorite(id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
+@app.get("/favorite", status_code=status.HTTP_200_OK)
+def get_list_favorite(id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db), page: int = 0, number_per_page: int = PAGE_ELEMENTS_AMOUNT):
     print(f"[FAVORITE]")
     favorite = Favorite(db=db, id_user=id_user)
-    return favorite.get_list()
+    return favorite.get_list(page, number_per_page)
 
 
-# POBRANIE ELEMENTOW LISTY ULUBIONE
-@app.get("/user/{id}/list/favorite", status_code=status.HTTP_200_OK)
-def get_list_favorite_by_id(id: int, db: Session = Depends(get_db)):
-    print(f"[FAVORITE]")
-    favorite = Favorite(db=db, id_user=id)
-    return favorite.get_list()
+# ELEMENT NA LISCIE
+@app.get("/favorite/check/movie/{id_movie}", status_code=status.HTTP_200_OK)
+def check_is_on_list_favorite(id_movie: int, id_user: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
+    print(f"[FAVORITE CHECK] movie {id_movie}")
+    favorite = Favorite(db=db, id_user=id_user, id_movie=id_movie)
+    return bool(favorite.check())
 
 
 # DODANIE FILMU ULUBIONYCH
-@app.post("/user/favorite/add/{id_movie}", status_code=status.HTTP_201_CREATED)
+@app.post("/favorite/add/{id_movie}", status_code=status.HTTP_201_CREATED)
 def add_movie_to_favorite(id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
-    print(f"[FAVORITE ADD MOVIE]")
+    print(f"[FAVORITE ADD MOVIE] movie {id_movie}")
     favorite = Favorite(db=db, id_user=id_user, id_movie=id_movie)
     favorite.add_movie()
 
 
 # USUWANIE FILMU Z ULUBIONYCH
-@app.delete("/user/favorite/delete/{id_movie}", status_code=status.HTTP_204_NO_CONTENT)
+@app.delete("/favorite/delete/{id_movie}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_movie_from_favorite(id_user: Annotated[int, Depends(get_id_from_token)], id_movie: int, db: Session = Depends(get_db)):
-    print(f"[FAVORITE DELETE MOVIE]")
+    print(f"[FAVORITE DELETE MOVIE] movie {id_movie}")
     favorite = Favorite(db=db, id_user=id_user, id_movie=id_movie)
     favorite.delete_movie()

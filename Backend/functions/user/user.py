@@ -70,7 +70,7 @@ class User:
         result = verification_hashed_password(data.password, user.password)
 
         if not result:
-            raise HTTPException(status_code=404, detail="Hasło niepoprawne")
+            raise HTTPException(status_code=403, detail="Hasło niepoprawne")
 
         access_token = create_acces_jwt(id=user.id, nickname=user.nickname)
         refresh_token_data = create_refresh_jwt(id=user.id, nickname=user.nickname)
@@ -136,7 +136,7 @@ class User:
         data = self.data
         
         # Sprawdzanie id
-        user = db.get(UsersModel, id)
+        user = db.execute(select(UsersModel).where(UsersModel.id == id)).scalar_one_or_none()
         if not user:
             raise HTTPException(status_code=404, detail="Nie znaleziono takiego użytkownika.")
 
@@ -144,15 +144,16 @@ class User:
         result = verification_hashed_password(data.password, user.password)
 
         if not result:
-            raise HTTPException(status_code=404, detail="Hasło niepoprawne")
+            raise HTTPException(status_code=403, detail="Hasło niepoprawne")
 
         try:
             db.delete(user)
             db.commit()
+            return True
 
         except IntegrityError:
             db.rollback()
-            raise HTTPException(status_code=409, detail="Użytkownik o takim email/nazwie już istnieje")
+            raise HTTPException(status_code=409, detail="Nie można usunąć użytkownika, istnieją z nim powiązane dane")
 
 
 

@@ -60,7 +60,7 @@ def test_unit_login_wrong_password(monkeypatch):
         user.login()
 
     # ASSERT
-    assert result.value.status_code == 404
+    assert result.value.status_code == 403
 
 
 def test_unit_verification_hashed_password_correct():

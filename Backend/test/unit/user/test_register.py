@@ -1,7 +1,7 @@
+import pytest
+
 from types import SimpleNamespace
 from unittest.mock import MagicMock
-
-import pytest
 from fastapi import HTTPException
 
 from functions.user.user import User

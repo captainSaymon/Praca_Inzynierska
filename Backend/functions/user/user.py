@@ -22,6 +22,7 @@ class User:
         self.id = id
         self.refresh_token = refresh_token
 
+
     # REJESTRACJA
     def register(self):
         db = self.db
@@ -51,17 +52,7 @@ class User:
         self._set_cookie_refresh_token(refresh_token_data.refresh_token)
 
         return token_result
-
-
-    # sprawdzanie czy poprawny format ma email
-    def _checking_email(self, email):
-        if not isinstance(email, str):
-            return False
-
-        checking = re.match(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", email.strip())
-        return bool(checking)
-
-
+    
 
     # LOGOWANIE
     def login(self):
@@ -89,11 +80,6 @@ class User:
         return access_token
 
 
-    def _set_cookie_refresh_token(self, refresh_token):
-        self.response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, samesite="lax", secure=False, max_age=refresh_token_days * 24 * 60 * 60, path="/user")
-
-
-
     # DANE UZYTKOWNIKA
     def get_user(self):
         db = self.db
@@ -108,7 +94,6 @@ class User:
         return user
 
 
-
     # EDYCJA
     def edit(self):
         id = self.id
@@ -121,7 +106,7 @@ class User:
                 raise HTTPException(status_code=422, detail="Zły format email")
         
         # Sprawdzanie id
-        user = db.get(UsersModel, id)
+        user = db.execute(select(UsersModel).where(UsersModel.id == id)).scalar_one_or_none()
         if not user:
             raise HTTPException(status_code=404, detail="Nie znaleziono takiego użytkownika.")
 
@@ -169,6 +154,30 @@ class User:
             db.rollback()
             raise HTTPException(status_code=409, detail="Użytkownik o takim email/nazwie już istnieje")
 
+
+
+
+
+
+
+
+
+
+
+
+    # USTAWIANIE CIASTECZEK
+    def _set_cookie_refresh_token(self, refresh_token):
+        self.response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, samesite="lax", secure=False, max_age=refresh_token_days * 24 * 60 * 60, path="/user")
+
+
+    # SPRAWDZENIE FORMATU EMAIL
+    def _checking_email(self, email):
+        if not isinstance(email, str):
+            return False
+
+        checking = re.match(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", email.strip())
+        return bool(checking)
+    
 
     # REFRESH TOKEN
     def create_refresh_token(self):

@@ -1,7 +1,7 @@
+import pytest
+
 from types import SimpleNamespace
 from unittest.mock import MagicMock
-
-import pytest
 from fastapi import HTTPException
 
 from functions.security.password import create_hashed_password, verification_hashed_password

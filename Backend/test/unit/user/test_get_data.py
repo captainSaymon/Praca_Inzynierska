@@ -1,11 +1,10 @@
+import pytest
+
 from types import SimpleNamespace
 from unittest.mock import MagicMock
-
-import pytest
 from fastapi import HTTPException
 
 from functions.user.user import User
-from schema.user.user import UserRegisterDetailsSchema
 from unit.basic import BasicTestUnitsMethods
 
 

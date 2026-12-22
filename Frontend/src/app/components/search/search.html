@@ -39,6 +39,21 @@
           </ul>
         }
       </section>
+
+      <section>
+        <h2>Profile ({{ searchService.user().length }})</h2>
+        @if (searchService.user().length === 0) {
+          <p class="empty-msg">Brak pasujących osób.</p>
+        } @else {
+          <ul class="result-list">
+            @for (user of searchService.user(); track user.id) {
+              <li class="result-item">
+                <strong>{{ user.nickname }}</strong>
+              </li>
+            }
+          </ul>
+        }
+      </section>
     </div>
   }
 </section>

@@ -9,7 +9,13 @@ export interface SearchPersonItem {
   name: string;
 }
 
+export interface SearchUserItem {
+  id: number;
+  nickname: string;
+}
+
 export interface SearchResponse {
   movie: SearchMovieItem[];
   person: SearchPersonItem[];
+  user: SearchUserItem[];
 }

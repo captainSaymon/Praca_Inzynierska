@@ -25,11 +25,13 @@ def search_data(db, quote, limit_elements: int = 100):
 
 
 def _searching_movie(query, quote, db, limit_elements):
-    table, cast_model, genres_model, movie_genre_model, production_model, movie_production_model = MovieModel, CastModel, GenreModel, MovieGenresModel, ProductionModel, MovieProductionModel
+    table, cast_model, genres_model, movie_genre_model, production_model, movie_production_model, person_model = MovieModel, CastModel, GenreModel, MovieGenresModel, ProductionModel, MovieProductionModel, PersonModel
     search_in_db = f"%{quote.strip()}%"
 
     conditions = [table.title.ilike(search_in_db), table.original_title.ilike(search_in_db), 
                   exists(select(1).where(cast_model.id_movie == table.id, cast_model.character.ilike(search_in_db))),
+                  exists(select(1).select_from(cast_model).join(person_model, cast_model.id_person == person_model.id)
+                    .where(cast_model.id_movie == table.id, person_model.name.ilike(search_in_db))),
                   exists(select(1).select_from(movie_genre_model).join(genres_model, movie_genre_model.id_genre == genres_model.id)
                     .where(movie_genre_model.id_movie == table.id, genres_model.name.ilike(search_in_db))),
                   exists(select(1).select_from(movie_production_model).join(production_model, movie_production_model.id_production == production_model.id)

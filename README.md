@@ -41,6 +41,14 @@ python -m pytest test/integration
 python -m pytest test/unit
 ~~~
 
+
+## Swagger
+FastAPI automatycznie generuje dokumentacje na podstawie wszystkich zapytań w stworzonym API. Spis ten można znaleźć po poprawnym uruchomieniu Backendu pod tym adresem:
+~~~
+http://localhost:8000/docs
+~~~
+
+
 ## Testy jednostkowe
 Sprawdzają odizolowane fragmenty kodu takie jak pojedyncze funkcje. Zadaniem tych testów jest sprawdzenie czy dana część programu z podstawionymi danymi zwraca wyniki założone wcześniej. W projekcie testy skupiły się wyłącznie na koncie użytkownika.
 
@@ -68,8 +76,87 @@ Zadaniem tych testów jest sprawdzanie poprawnej współpracy połączonych ze s
 
 - [dane](./Backend/test/integration/user/test_user.py) - możliwa jest edycja danych jak i ich publiczne wyświeltanie. Sprawdzane jest poprawność tokenu, przesyłnaych id konta oraz poprawności edytowanych nowych danych.
 
-## Swagger
-FastAPI automatycznie generuje dokumentacje na podstawie wszystkich zapytań w stworzonym API. Spis ten można znaleźć po poprawnym uruchomieniu Backendu pod tym adresem:
-~~~
-http://localhost:8000/docs
-~~~
+
+
+## Scenariusze testowe
+
+
+### Rejestracja
+| **ID** | TC001 |
+| :--- | :--- |
+| **Tytuł** | Rejestracja |
+| **Warunki początkowe** | Uruchomiony jest backend oraz forntend. Wcześniej nie zostało utworzone konto o takich samych danych jak email i nickname |
+| **Kroki testowe** | 1. Naciśnij przycisk **Rejestracja** na stronie głównej lub skorzytsanie z przycisku **Zarejestruj się** po wejściu w opcje logowania.<br>2. Wprowadź poprawne dane w polach **Email**, **Nickname**, **Hasło** oraz wprowadź **Date urodzenia**.<br>3. Naciśnij przycisk **Zarejestruj się**.
+| **Oczekiwany rezultat** | Nastąpi przekierowanie do ekeranu głównego z opcją wylogowania z konta. |
+
+### Logowanie
+| **ID** | TC002 |
+| :--- | :--- |
+| **Tytuł** | Logowanie |
+| **Warunki początkowe** | Uruchomiony jest backend oraz forntend. Wcześniej powinno zostać utworozne konto |
+| **Kroki testowe** | 1. Naciśnij przycisk **Logowanie** na stronie startowej albo skorzystaj z przycisku **Zaloguj się** po przejściu do rejestracji.<br>2. Wprowadź poprawne dane w polach **Nickname** i **Hasło**.<br>3. Naciśnij przycisk **Zaloguj się**.
+| **Oczekiwany rezultat** | Zrobi przekierowanie do ekeranu głównego z opcją wylogowania z konta. |
+
+### Wylogowanie
+| **ID** | TC003 |
+| :--- | :--- |
+| **Tytuł** | Wylogowanie |
+| **Warunki początkowe** | Uruchomiony jest backend oraz forntend. Wcześniej powinno zostać utworozne konto |
+| **Kroki testowe** | 1. Naciśnij przycisk **Wyloguj**.
+| **Oczekiwany rezultat** | Powstanie przekierowanie do ekeranu głównego z opcjami rejestracji konta lub zalogowania. Token zostanie usunięty z localstorage oraz z cookies |
+
+### Paginacja
+| **ID** | TC004 |
+| :--- | :--- |
+| **Tytuł** | Paginacja |
+| **Warunki początkowe** | Uruchomiony jest backend oraz forntend. |
+| **Kroki testowe** | 1. Zjedź na sam dół strony. <br>2. przjedź do kolejnej strony albo do poprzedniej.
+| **Oczekiwany rezultat** | Nastąpi przekierowanie do nastęnej albo poprzedniej strony. |
+
+### Ilość elementów na strone
+| **ID** | TC005 |
+| :--- | :--- |
+| **Tytuł** | Ilość elementów na strone |
+| **Warunki początkowe** | Uruchomiony jest backend oraz forntend. |
+| **Kroki testowe** | 1. Zjedź na sam dół strony. <br>2. Wybeirz z opcji **na strone** jedną z 3 opcji.
+| **Oczekiwany rezultat** | Zostanie odświeżona strona z odpowiednią ilością elementów na strone. |
+
+### Wyszukiwanie filmu
+| **ID** | TC006 |
+| :--- | :--- |
+| **Tytuł** | Wyszukiwanie filmu |
+| **Warunki początkowe** | Uruchomiony jest backend oraz forntend. |
+| **Kroki testowe** | W pasku do wyszukiwania wpisz tytuł filmu.
+| **Oczekiwany rezultat** | Na stronie pojawi się tytuł filmu wraz z aktorami oraz twórcami. Dodatkowo wyszuka profile o podobnej nazwie co film |
+
+### Wyszukiwanie osób
+| **ID** | TC007 |
+| :--- | :--- |
+| **Tytuł** | Wyszukiwanie osób |
+| **Warunki początkowe** | Uruchomiony jest backend oraz forntend. |
+| **Kroki testowe** | W pasku do wyszukiwania wpisz imie osoby albo nazwy posatci.
+| **Oczekiwany rezultat** | Na stronie pojawią się tytuły powiązanych filmów z osobą. |
+
+### Wyszukiwanie produkcji
+| **ID** | TC008 |
+| :--- | :--- |
+| **Tytuł** | Wyszukiwanie produkcji |
+| **Warunki początkowe** | Uruchomiony jest backend oraz forntend. |
+| **Kroki testowe** | W pasku do wyszukiwania wpisz nazwe produkcji.
+| **Oczekiwany rezultat** | Na stronie pojawią się tytuły filmów i osób powiązanych z danych produkcją. |
+
+### Wyszukiwanie gatunku
+| **ID** | TC009 |
+| :--- | :--- |
+| **Tytuł** | Wyszukiwanie gatunku |
+| **Warunki początkowe** | Uruchomiony jest backend oraz forntend. |
+| **Kroki testowe** | W pasku do wyszukiwania wpisz nazwe gatunku.
+| **Oczekiwany rezultat** | Na stronie pojawią się tytuły filmów powiązanych z gatunkiem. |
+
+### Wyszukiwanie profili
+| **ID** | TC010 |
+| :--- | :--- |
+| **Tytuł** | Wyszukiwanie profili |
+| **Warunki początkowe** | Uruchomiony jest backend oraz forntend. |
+| **Kroki testowe** | W pasku do wyszukiwania wpisz nazwe profilu.
+| **Oczekiwany rezultat** | Na stronie pojawią się nazwy profili pasującymi do wyszukanej frazy. |

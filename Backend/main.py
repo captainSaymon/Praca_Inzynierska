@@ -25,6 +25,7 @@ from functions.user.profile_image import ProfileImage
 from functions.user.movie.lists.watchlist import Watchlist
 from functions.user.movie.lists.favorite import Favorite
 from functions.info.rating import count_rates
+from functions.SMTP.otp import send_smtp_otp
 
 from schema.user.search import SearchSchema
 from schema.movie.rating import RatingResponseDetailsSchema, RatingCreateDetailsSchema, RatingAllResponseDetailsSchema

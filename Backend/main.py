@@ -275,6 +275,14 @@ async def edit_profile_image(id: Annotated[int, Depends(get_id_from_token)], ima
     return {"status": "obraz edytowany", "type_data": edited.type_data}
 
 
+# USUWANIE OBRAZU PROFILU UZYTKOWNIKA
+@app.delete("/user/delete/profile/image", status_code=status.HTTP_202_ACCEPTED)
+async def delete_profile_image(id: Annotated[int, Depends(get_id_from_token)], db: Session = Depends(get_db)):
+    print(f"[delete PROFILE IMAGE]")
+    ProfileImage(db, id).delete_profile_image()
+    return {"status": "obraz usuniety"}
+
+
 
 
 

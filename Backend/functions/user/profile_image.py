@@ -16,6 +16,7 @@ class ProfileImage:
         self.image = image
         self.image_bytes: bytes | None = None
 
+
     async def prepare_image(self):
         if self.image is None:
             raise HTTPException(status_code=400, detail="Nie przekazano pliku obrazu")
@@ -31,6 +32,7 @@ class ProfileImage:
 
         self.image_bytes = data
         return data
+
 
     def get_profile_image(self):
         statment = select(ImageModel).where(ImageModel.id == self.id, ImageModel.type_data == 'user')
@@ -69,6 +71,13 @@ class ProfileImage:
         self.db.refresh(edit_data)
 
         return edit_data
+
+
+    def delete_profile_image(self):        
+        image = self.get_profile_image()
+
+        self.db.delete(image)
+        self.db.commit()
 
 
     def _check_type(self):

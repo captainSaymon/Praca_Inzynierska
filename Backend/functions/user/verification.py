@@ -42,7 +42,7 @@ class VerificationAccount:
         id = str(uuid.uuid4())
         code = self._generate_code()
 
-        element = VerificationModel(id=id, email=data.email, nickname=data.nickname, password=create_hashed_password(data.password), birthday=data.birthday, code=create_hashed_password(code), code_expires=self._time() + timedelta(seconds=int(OTP_TIME)))
+        element = VerificationModel(id=id, email=data.email, nickname=data.nickname, password=create_hashed_password(data.password), birthday=data.birthday, code=create_hashed_password(code), code_expires=self._time() + timedelta(seconds=OTP_TIME))
 
         try:
             db.add(element)
@@ -68,7 +68,7 @@ class VerificationAccount:
         if not self._time() > min(element.code_expires, element.expires):
             raise HTTPException(status_code=400, detail="Kod wygasł")
 
-        result = db.execute(update(VerificationModel).where(VerificationModel.id == element.id, VerificationModel.attempts < int(ATTEMPTS_MAX)).values(attempts=VerificationModel.attempts + 1))
+        result = db.execute(update(VerificationModel).where(VerificationModel.id == element.id, VerificationModel.attempts < ATTEMPTS_MAX).values(attempts=VerificationModel.attempts + 1))
         db.commit()
 
         if result.rowcount == 0:
@@ -90,6 +90,26 @@ class VerificationAccount:
             db.rollback()
             raise HTTPException(status_code=409, detail="Taki użytkownik istnieje")
 
+
+    def regenerate(self):
+        db = self.db
+        data = self.data
+        time = self._time()
+        element = db.get(VerificationModel, data.id)
+
+        if not time or time > element.expires:
+            raise HTTPException(status_code=400, detail="Zarejestruj się jeszcze raz")
+
+        code = self._generate_code()
+        result = db.execute(update(VerificationModel).where(VerificationModel.id == element.id, VerificationModel.send_count < SENDS_MAX, VerificationModel.code_expires <= time + timedelta(seconds=OTP_TIME - COOLDOWN))
+                            .values(code=create_hashed_password(code), code_expires=time+timedelta(seconds=OTP_TIME), attempts=0, send_count=VerificationModel.send_count + 1))
+
+        db.commit()
+
+        if result.rowcount == 0:
+            raise HTTPException(status_code=429, detail="Poczekaj chwilę")
+
+        self.tasks.add_task(send_smtp_otp, element.email, code)
 
 
 

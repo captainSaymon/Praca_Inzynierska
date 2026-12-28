@@ -35,10 +35,10 @@ PAGE_ELEMENTS_AMOUNT = 10
 
 # WYSYLANIE EMIAL
 SMTP_KEY = os.getenv("SMTP_KEY", "")
-OTP_TIME = os.getenv("OTP_TIME", "")
+OTP_TIME = int(os.getenv("OTP_TIME"))
 
 # WERYFIKACJA 
 CODE_KEY = os.getenv("CODE_KEY", "")
-COOLDOWN = os.getenv("COOLDOWN", "")
-ATTEMPTS_MAX = os.getenv("ATTEMPTS_MAX", "")
-SENDS_MAX = os.getenv("SENDS_MAX", "")
+COOLDOWN = int(os.getenv("COOLDOWN"))
+ATTEMPTS_MAX = int(os.getenv("ATTEMPTS_MAX"))
+SENDS_MAX = int(os.getenv("SENDS_MAX"))

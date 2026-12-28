@@ -34,7 +34,7 @@ from functions.SMTP.otp import send_smtp_otp
 from schema.user.search import SearchSchema
 from schema.movie.rating import RatingResponseDetailsSchema, RatingCreateDetailsSchema, RatingAllResponseDetailsSchema
 from schema.user.review import ReviewResponseDetailsSchema, ReviewAllResponseDetailsSchema, ReviewCreateDetailsSchema, ReviewEditDetailsSchema
-from schema.user.user import UserRegisterDetailsSchema, UsersResponseDetailsSchema, UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema, CodeSchema
+from schema.user.user import UserRegisterDetailsSchema, UsersResponseDetailsSchema, UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema, CodeSchema, RegenerateCodeSchema
 
 
 
@@ -183,6 +183,13 @@ def register_user(request: Request, data: UserRegisterDetailsSchema, tasks: Back
 @limiter.limit("10/minute")
 def verify_account(request: Request, data: CodeSchema, db: Session = Depends(get_db)):
     return VerificationAccount(db, data).verification()
+
+
+# PONOWNE WYSŁANIE KODU
+@app.post("/user/regenerate/code", status_code=status.HTTP_200_OK)
+@limiter.limit("5/minute")
+def regenerate_code(request: Request, data: RegenerateCodeSchema, tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    return VerificationAccount(db, data, tasks).regenerate()
 
 
 # LOGOWANIE

@@ -40,3 +40,12 @@ class UsersUpdateDetailsSchema(BaseModel):
     gender: Optional[int] = None
     name: Optional[str] = None
     description: Optional[str] = None
+
+
+class CodeSchema(BaseModel):
+    id: str
+    code: str
+
+
+class RegenerateCodeSchema(BaseModel):
+    id: str

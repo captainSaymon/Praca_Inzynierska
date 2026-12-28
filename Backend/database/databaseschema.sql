@@ -103,6 +103,22 @@ CREATE TABLE IF NOT EXISTS MovieCheckDataBase.images (
 
 
 
+
+
+CREATE TABLE IF NOT EXISTS MovieCheckDataBase.verifiedaccount (
+    id TEXT PRIMARY KEY,
+    email TEXT UNIQUE NOT NULL,
+    nickname TEXT UNIQUE NOT NULL,
+    password TEXT NOT NULL,
+    birthday DATE NOT NULL,
+    code TEXT NOT NULL,
+    code_expires TIMESTAMPTZ NOT NULL,
+    created TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '30 minutes'),
+    attempts INT NOT NULL DEFAULT 0,
+    send_count INT NOT NULL DEFAULT 1
+);
+
 CREATE TABLE IF NOT EXISTS MovieCheckDataBase.users (
     id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 	email TEXT UNIQUE NOT NULL,

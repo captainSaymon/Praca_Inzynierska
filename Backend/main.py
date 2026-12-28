@@ -3,8 +3,11 @@ from config import url_movie_ids, url_person_ids, api_key, url_movie_details, ur
 from sqlalchemy.orm import Session
 from typing import Optional, Annotated
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends, BackgroundTasks, Query, status, Response, Cookie, UploadFile, File
+from fastapi import FastAPI, Depends, BackgroundTasks, Query, status, Response, Cookie, UploadFile, File, Request
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 from database.connect.connect import Base, engine, get_db
 from functions.download.dataID import download_clean_data_id
@@ -25,17 +28,21 @@ from functions.user.profile_image import ProfileImage
 from functions.user.movie.lists.watchlist import Watchlist
 from functions.user.movie.lists.favorite import Favorite
 from functions.info.rating import count_rates
+from functions.user.verification import VerificationAccount
 from functions.SMTP.otp import send_smtp_otp
 
 from schema.user.search import SearchSchema
 from schema.movie.rating import RatingResponseDetailsSchema, RatingCreateDetailsSchema, RatingAllResponseDetailsSchema
 from schema.user.review import ReviewResponseDetailsSchema, ReviewAllResponseDetailsSchema, ReviewCreateDetailsSchema, ReviewEditDetailsSchema
-from schema.user.user import UserRegisterDetailsSchema, UsersResponseDetailsSchema, UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema
+from schema.user.user import UserRegisterDetailsSchema, UsersResponseDetailsSchema, UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema, CodeSchema
 
 
 
 
 app = FastAPI()
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # Tworzenie tabel przy starcie aplikacji
 @asynccontextmanager
@@ -165,11 +172,17 @@ def search(q: Optional[str] = Query(None), db: Session = Depends(get_db)):
 
 
 # REJESTRACJA
-@app.post("/user/register", status_code=status.HTTP_201_CREATED)
-def register_user(data: UserRegisterDetailsSchema, response: Response, db: Session = Depends(get_db)):
-    print(f"[REGISTER USER]")
-    user = User(db=db, data=data, response=response)
-    return user.register()
+@app.post("/user/register", status_code=status.HTTP_200_OK)
+@limiter.limit("5/hour")
+def register_user(request: Request, data: UserRegisterDetailsSchema, tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    return VerificationAccount(db, data, tasks).register()
+
+
+# POTWIERDZENIE KONTA
+@app.post("/user/verification/account", status_code=status.HTTP_201_CREATED)
+@limiter.limit("10/minute")
+def verify_account(request: Request, data: CodeSchema, db: Session = Depends(get_db)):
+    return VerificationAccount(db, data).verification()
 
 
 # LOGOWANIE

@@ -21,38 +21,7 @@ class User:
         self.response = response
         self.id = id
         self.refresh_token = refresh_token
-
-
-    # REJESTRACJA
-    def register(self):
-        db = self.db
-        data = self.data
-
-        # sprawdzanie czy nie ma uzytkownika z takim samym emialem czy nazwa
-        result = db.execute(select(UsersModel).where((UsersModel.email == data.email) | (UsersModel.nickname == data.nickname))).scalars().first()
-
-        if result:
-            raise HTTPException(status_code=400, detail="Taki użytkownik już istnieje")
-
-        check_email = self._checking_email(data.email)
-        if not check_email:
-            raise HTTPException(status_code=422, detail="Zły format email")
-
-
-        # tworzenie uzytkowniika
-        user = UsersModel(email=data.email, nickname=data.nickname, password=create_hashed_password(data.password), birthday=data.birthday)
-        
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-
-        token_result = create_acces_jwt(id=user.id, nickname=user.nickname)
-        refresh_token_data = create_refresh_jwt(id=user.id, nickname=user.nickname)
-
-        self._set_cookie_refresh_token(refresh_token_data.refresh_token)
-
-        return token_result
-    
+            
 
     # LOGOWANIE
     def login(self):

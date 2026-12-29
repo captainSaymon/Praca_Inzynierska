@@ -4,7 +4,7 @@ import re
 
 from datetime import datetime, timezone, timedelta
 from sqlalchemy import delete, update
-from fastapi import HTTPException
+from fastapi import HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
@@ -13,14 +13,16 @@ from functions.security.password import create_hashed_password, verification_has
 from database.model.user.verified_account import VerificationModel
 from database.model.user.users import UsersModel
 from functions.SMTP.otp import send_smtp_otp
+from functions.security.token import create_refresh_and_access_token
 
 
 
 class VerificationAccount:
-    def __init__(self, db, data, tasks = None):
+    def __init__(self, db, data, tasks = None, response: Response | None = None):
         self.db = db
         self.data = data
         self.tasks = tasks
+        self.response = response
 
 
     def register(self):
@@ -65,7 +67,7 @@ class VerificationAccount:
         if not element:
             raise HTTPException(status_code=400, detail="Błędna weryifkacja konta")
 
-        if not self._time() > min(element.code_expires, element.expires):
+        if self._time() > min(element.code_expires, element.expires):
             raise HTTPException(status_code=400, detail="Kod wygasł")
 
         result = db.execute(update(VerificationModel).where(VerificationModel.id == element.id, VerificationModel.attempts < ATTEMPTS_MAX).values(attempts=VerificationModel.attempts + 1))
@@ -89,6 +91,12 @@ class VerificationAccount:
         except IntegrityError:
             db.rollback()
             raise HTTPException(status_code=409, detail="Taki użytkownik istnieje")
+
+
+        user_id = db.execute(select(UsersModel.id).where((UsersModel.email == element.email) | (UsersModel.nickname == element.nickname))).scalars().first()
+        access_token, response = create_refresh_and_access_token(user_id, element.nickname, self.response)
+
+        return access_token
 
 
     def regenerate(self):

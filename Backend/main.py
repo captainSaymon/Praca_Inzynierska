@@ -181,8 +181,8 @@ def register_user(request: Request, data: UserRegisterDetailsSchema, tasks: Back
 # POTWIERDZENIE KONTA
 @app.post("/user/verification/account", status_code=status.HTTP_201_CREATED)
 @limiter.limit("10/minute")
-def verify_account(request: Request, data: CodeSchema, db: Session = Depends(get_db)):
-    return VerificationAccount(db, data).verification()
+def verify_account(request: Request, data: CodeSchema, response: Response, db: Session = Depends(get_db)):
+    return VerificationAccount(db=db, data=data, response=response).verification()
 
 
 # PONOWNE WYSŁANIE KODU

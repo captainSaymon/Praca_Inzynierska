@@ -1,7 +1,5 @@
 import re
 
-from config import refresh_token_days
-
 from sqlalchemy.orm import Session, load_only
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import select
@@ -10,7 +8,7 @@ from fastapi import HTTPException, Response
 from schema.user.user import UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema
 from functions.security.password import create_hashed_password, verification_hashed_password
 from database.model.user.users import UsersModel
-from functions.security.token import create_acces_jwt, decode_validate_jwt, create_refresh_jwt
+from functions.security.token import create_refresh_and_access_token
 
 
 
@@ -41,10 +39,7 @@ class User:
         if not result:
             raise HTTPException(status_code=403, detail="Hasło niepoprawne")
 
-        access_token = create_acces_jwt(id=user.id, nickname=user.nickname)
-        refresh_token_data = create_refresh_jwt(id=user.id, nickname=user.nickname)
-
-        self._set_cookie_refresh_token(refresh_token_data.refresh_token)
+        access_token, response = create_refresh_and_access_token(user.id, user.nickname, self.response)
 
         return access_token
 
@@ -129,17 +124,6 @@ class User:
 
 
 
-
-
-
-
-
-
-    # USTAWIANIE CIASTECZEK
-    def _set_cookie_refresh_token(self, refresh_token):
-        self.response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, samesite="lax", secure=False, max_age=refresh_token_days * 24 * 60 * 60, path="/user")
-
-
     # SPRAWDZENIE FORMATU EMAIL
     def _checking_email(self, email):
         if not isinstance(email, str):
@@ -147,17 +131,3 @@ class User:
 
         checking = re.match(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", email.strip())
         return bool(checking)
-    
-
-    # REFRESH TOKEN
-    def create_refresh_token(self):
-        if not self.refresh_token:
-            raise HTTPException(status_code=401, detail="Brak tokenu")
-
-        data = decode_validate_jwt(self.refresh_token, "refresh")
-        self.id = data["id"]
-        user = self.get_user()
-
-        access_token = create_acces_jwt(self.id, user.nickname)
-        return access_token
-

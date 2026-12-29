@@ -8,7 +8,7 @@ from fastapi import HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from config import ATTEMPTS_MAX, CODE_KEY, COOLDOWN, SENDS_MAX, OTP_TIME
+from config import ATTEMPTS_MAX, COOLDOWN, SENDS_MAX, OTP_TIME
 from functions.security.password import create_hashed_password, verification_hashed_password
 from database.model.user.verified_account import VerificationModel
 from database.model.user.users import UsersModel

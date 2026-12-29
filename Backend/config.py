@@ -38,7 +38,6 @@ SMTP_KEY = os.getenv("SMTP_KEY", "")
 OTP_TIME = int(os.getenv("OTP_TIME"))
 
 # WERYFIKACJA 
-CODE_KEY = os.getenv("CODE_KEY", "")
 COOLDOWN = int(os.getenv("COOLDOWN"))
 ATTEMPTS_MAX = int(os.getenv("ATTEMPTS_MAX"))
 SENDS_MAX = int(os.getenv("SENDS_MAX"))

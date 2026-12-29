@@ -17,13 +17,12 @@ def test_unit_login_success(monkeypatch):
     fake_user = SimpleNamespace(id=0, nickname="userNicknameTest", password="passwordTest")
     db = BasicTestUnitsMethods.fake_db(fake_user)
     response = MagicMock()
+    cookie_mock = MagicMock()
+    response.set_cookie = cookie_mock
     data = UserLoginDetailsSchema(nickname="userNicknameTest", password="passwordTest")
     monkeypatch.setattr("functions.user.user.verification_hashed_password", lambda plain, hashed: True)
-    monkeypatch.setattr("functions.user.user.create_acces_jwt", lambda id, nickname: "accessToken")
-    monkeypatch.setattr("functions.user.user.create_refresh_jwt",lambda id, nickname: SimpleNamespace(refresh_token="refreshToken"))
+    monkeypatch.setattr("functions.user.user.create_refresh_and_access_token", lambda user_id, nickname, resp: (resp.set_cookie("refreshToken"), ("accessToken", resp))[1])
     user = User(db=db, data=data, response=response)
-    cookie_mock = MagicMock()
-    monkeypatch.setattr(user, "_set_cookie_refresh_token", cookie_mock)
 
     # ACT
     token = user.login()

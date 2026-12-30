@@ -1,28 +1,33 @@
-<div class="verify-card">
-  <h2 class="verify-title">Weryfikacja konta</h2>
-  <p class="verify-subtitle">Wpisz kod, który wysłaliśmy w wiadomości.</p>
+<div class="verify-page">
+  <div class="verify-card">
+    <h1>Weryfikacja konta</h1>
+    <p class="verify-subtitle">Wpisz kod, który został dostarczony na wskazany email.</p>
 
-  <div class="verify-form">
-    <input
-      #codeInput
-      class="verify-input"
-      type="text"
-      inputmode="numeric"
-      autocomplete="one-time-code"
-      placeholder="Kod weryfikacyjny"
-      (keydown.enter)="submit(codeInput.value)"
-    />
-    <button
-      class="verify-button"
-      type="button"
-      (click)="submit(codeInput.value)"
-      [disabled]="loading()"
-    >
-      {{ loading() ? 'Weryfikuję...' : 'Zweryfikuj' }}
-    </button>
+    <form (submit)="$event.preventDefault(); submit(codeInput.value)">
+      <div class="form-field">
+        <label for="verification-code">Kod weryfikacyjny</label>
+        <input
+          id="verification-code"
+          #codeInput
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+        />
+      </div>
+
+      @if (error(); as errMsg) {
+        <p class="alert-error" role="alert">{{ errMsg }}</p>
+      }
+
+      <button type="submit" [disabled]="loading()">
+        {{ loading() ? 'Weryfikuję...' : 'Zweryfikuj' }}
+      </button>
+    </form>
+
+    <div class="auth-actions">
+      <button type="button" class="secondary-btn">
+        Wyślij kod ponownie
+      </button>
+    </div>
   </div>
-
-  @if (error()) {
-    <p class="verify-error" role="alert">{{ error() }}</p>
-  }
 </div>

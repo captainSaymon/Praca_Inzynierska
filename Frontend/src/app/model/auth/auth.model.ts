@@ -21,8 +21,8 @@ export interface RegisterResponse {
 }
 
 export interface VerificationRequest {
-  code: number;
-  verification_id: string;
+  code: string;
+  id: string;
 }
 
 export interface VerificationResponse {

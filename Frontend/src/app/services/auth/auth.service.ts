@@ -39,6 +39,25 @@ export class AuthService {
     );
   }
 
+  verification(code: string): Observable<VerificationResponse> {
+    const id = this.getVerificationId();
+    if (!id) {
+      throw new Error('Brak id weryfikacji')
+    }
+
+    const data: VerificationRequest = {code: code, id: id};
+    return this.http.post<VerificationResponse>(`${this.authUrl}/verification/account`, data).pipe(
+      tap((response) => {
+        this.clearVerificationId();
+        if (response.access_token && this.isBrowser) {
+            localStorage.setItem(ACCESS_TOKEN, response.access_token);
+            this.isAuthenticated.set(true);
+        }
+      })
+    );
+  }
+
+
   getVerificationId() {
     if (!this.isBrowser)
       return null;

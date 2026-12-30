@@ -1,14 +1,14 @@
-from request import request_delete, request_refresh_token, request_register, auth_headers
+from request import request_delete, request_refresh_token, request_login, auth_headers
 
 
 
 # usuwanie uzytkownika
-def test_delete_correct(client, register_data):
+def test_delete_correct(client, user_test):
     # ARRANGE
-    register = request_register(client, register_data)
-    token = register.json().get("access_token")
+    response = request_login(client, user_test)
+    token = response.json().get("access_token")
     headers = auth_headers(token)
-    delete_data = {"password": register_data["password"]}
+    delete_data = {"password": user_test["password"]}
 
     # ACT
     response = request_delete(client, delete_data, headers)
@@ -18,12 +18,10 @@ def test_delete_correct(client, register_data):
 
 
 # odswiezanie tokenu
-def test_refresh_token(client, register_data):
+def test_refresh_token(client, user_test):
     # ARRANGE
-    register = request_register(client, register_data)
-    assert register.status_code == 201
-
-    cookies = register.headers.get("set-cookie")
+    response = request_login(client, user_test)
+    cookies = response.headers.get("set-cookie")
     token = cookies.split("refresh_token=")[1].split(";")[0]
     client.cookies.set("refresh_token", token, path="/user")
 

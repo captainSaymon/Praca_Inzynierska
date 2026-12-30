@@ -1,12 +1,11 @@
-from request import request_login, request_logout, request_register
+from request import request_login, request_logout
 
 
 
 # poprawne logowanie
-def test_login_correct(client, register_data):
+def test_login_correct(client, user_test):
     # ARRANGE
-    request_register(client, register_data)
-    user = {"nickname": register_data["nickname"], "password": register_data["password"]}
+    user=user_test
 
     # ACT
     response = request_login(client, user)
@@ -20,10 +19,9 @@ def test_login_correct(client, register_data):
 
 
 # bledne logowanie
-def test_login_incorrect(client, register_data):
+def test_login_incorrect(client, user_test):
     # ARRANGE
-    request_register(client, register_data)
-    user = {"nickname": "wrong_nickname", "password": register_data["password"]}
+    user = {"nickname": "wrong_nickname", "password": user_test["password"]}
 
     # ACT
     response = request_login(client, user)
@@ -32,10 +30,10 @@ def test_login_incorrect(client, register_data):
 
 
 # poprawne wylogowanie
-def test_logout_correct(client, register_data):
+def test_logout_correct(client, user_test):
     # ARRANGE
-    register_response = request_register(client, register_data)
-    cookies = register_response.headers.get("set-cookie")
+    response = request_login(client, user_test)
+    cookies = response.headers.get("set-cookie")
     token = cookies.split("refresh_token=")[1].split(";")[0]
 
     # ACT

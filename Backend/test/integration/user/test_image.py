@@ -1,13 +1,13 @@
 from basic import BasicTestMethods
-from request import request_register, auth_headers, request_user_create_image_profile, request_user_image_profile_by_id, request_user_edit_image_profile
+from request import request_login, auth_headers, request_user_create_image_profile, request_user_image_profile_by_id, request_user_edit_image_profile
 
 
 
 # ustawianie obrazku profilowego
-def test_set_user_image_profile_correct(client, register_data):
+def test_set_user_image_profile_correct(client, user_test):
     # ARRANGE
-    register = request_register(client, register_data)
-    token = register.json().get("access_token")
+    response = request_login(client, user_test)
+    token = response.json().get("access_token")
     headers = auth_headers(token)
     image = {"image": BasicTestMethods.get_image()}
     
@@ -19,10 +19,10 @@ def test_set_user_image_profile_correct(client, register_data):
 
 
 # ustawianie nie obrazka lecz inny plik jako profilowe
-def test_set_user_image_profile_incorrect(client, register_data):
+def test_set_user_image_profile_incorrect(client, user_test):
     # ARRANGE
-    register = request_register(client, register_data)
-    token = register.json().get("access_token")
+    response = request_login(client, user_test)
+    token = response.json().get("access_token")
     headers = auth_headers(token)
     image = {"image": BasicTestMethods.get_image(name="test_image.txt")}
     
@@ -34,12 +34,12 @@ def test_set_user_image_profile_incorrect(client, register_data):
 
 
 # pobranie obrazu profilu po id
-def test_get_user_image_profile_correct(client, register_data):
+def test_get_user_image_profile_correct(client, user_test):
     # ARRANGE
-    register = request_register(client, register_data)
-    token = register.json().get("access_token")
+    response = request_login(client, user_test)
+    token = response.json().get("access_token")
     headers = auth_headers(token)
-    id = register.json().get("id")
+    id = response.json().get("id")
     image = {"image": BasicTestMethods.get_image()}
     request_user_create_image_profile(client, headers, image)
     
@@ -51,10 +51,10 @@ def test_get_user_image_profile_correct(client, register_data):
 
 
 # pobranie obrazu profilu po zlym id
-def test_get_user_image_profile_incorrect(client, register_data):
+def test_get_user_image_profile_incorrect(client, user_test):
     # ARRANGE
-    register = request_register(client, register_data)
-    token = register.json().get("access_token")
+    response = request_login(client, user_test)
+    token = response.json().get("access_token")
     headers = auth_headers(token)
     id = -64
     image = {"image": BasicTestMethods.get_image()}
@@ -68,10 +68,10 @@ def test_get_user_image_profile_incorrect(client, register_data):
 
 
 # edycja obrazka profilowego
-def test_edit_user_image_profile_correct(client, register_data):
+def test_edit_user_image_profile_correct(client, user_test):
     # ARRANGE
-    register = request_register(client, register_data)
-    token = register.json().get("access_token")
+    response = request_login(client, user_test)
+    token = response.json().get("access_token")
     headers = auth_headers(token)
     image = {"image": BasicTestMethods.get_image()}
     request_user_create_image_profile(client, headers, image)
@@ -85,10 +85,10 @@ def test_edit_user_image_profile_correct(client, register_data):
 
 
 # niepoprawna edycja obrazka profilowego
-def test_edit_user_image_profile_incorrect(client, register_data):
+def test_edit_user_image_profile_incorrect(client, user_test):
     # ARRANGE
-    register = request_register(client, register_data)
-    token = register.json().get("access_token")
+    response = request_login(client, user_test)
+    token = response.json().get("access_token")
     headers = auth_headers(token)
     image = {"image": BasicTestMethods.get_image()}
     request_user_create_image_profile(client, headers, image)

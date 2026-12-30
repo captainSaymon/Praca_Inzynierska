@@ -1,12 +1,12 @@
 from basic import BasicTestMethods
-from request import request_edit, request_register, auth_headers, request_user_data_by_id, request_user_data_by_token
+from request import request_edit, request_login, auth_headers, request_user_data_by_id, request_user_data_by_token
 
 
 # edytowanie danych
-def test_edit_user_data_correct(client, register_data):
+def test_edit_user_data_correct(client, user_test):
     # ARRANGE
-    register = request_register(client, register_data)
-    token = register.json().get("access_token")
+    response = request_login(client, user_test)
+    token = response.json().get("access_token")
 
     headers = auth_headers(token)
     edit_data = {"nickname": BasicTestMethods.create_random_characters(6)}
@@ -19,10 +19,10 @@ def test_edit_user_data_correct(client, register_data):
 
 
 # edytowanie bledne danych
-def test_edit_user_data_incorrect(client, register_data):
+def test_edit_user_data_incorrect(client, user_test):
     # ARRANGE
-    register = request_register(client, register_data)
-    token = register.json().get("access_token")
+    response = request_login(client, user_test)
+    token = response.json().get("access_token")
 
     headers = auth_headers(token)
     edit_data = {"email": BasicTestMethods.create_random_characters(9)}
@@ -35,11 +35,10 @@ def test_edit_user_data_incorrect(client, register_data):
 
 
 # dane uzytkownika po id
-def test_get_user_data_by_id_correct(client, register_data):
+def test_get_user_data_by_id_correct(client, user_test):
     # ARRANGE
-    register = request_register(client, register_data)
-    data = register.json()
-    user_id = data.get('id')
+    response = request_login(client, user_test)
+    user_id = response.json().get('id')
     
     # ACT
     response = request_user_data_by_id(client, user_id)
@@ -62,10 +61,10 @@ def test_get_user_data_by_id_incorrect(client):
 
 
 # dane uzytkownika po token
-def test_get_user_data_by_token(client, register_data):
+def test_get_user_data_by_token(client, user_test):
     # ARRANGE
-    register = request_register(client, register_data)
-    token = register.json().get("access_token")
+    response = request_login(client, user_test)
+    token = response.json().get("access_token")
     headers = auth_headers(token)
     
     # ACT

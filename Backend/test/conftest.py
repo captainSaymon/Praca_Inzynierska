@@ -7,6 +7,8 @@ from sqlalchemy.engine import make_url
 from basic import BasicTestMethods
 from database.config.config import DATABASE_URL
 from main import app, get_db, Base
+from database.model.user.users import UsersModel
+from functions.security.password import create_hashed_password
 
 
 
@@ -42,12 +44,16 @@ def client():
         app.dependency_overrides.pop(get_db, None)
 
 
-@pytest.fixture
-def register_data():
+@pytest.fixture(scope="function")
+def user_test(db_session):
     generated_text: str = BasicTestMethods.create_random_characters(9)
-
     nickname = generated_text
     email = f"{nickname}@anonim.com"
     password = generated_text
     birthday="2000-01-01"
+
+    with testDataBase() as db:
+        db.add(UsersModel(email=email, nickname=nickname, password=create_hashed_password(generated_text), birthday=birthday))
+        db.commit()
+        
     return {"email": email, "nickname": nickname, "password": password, "birthday": birthday}

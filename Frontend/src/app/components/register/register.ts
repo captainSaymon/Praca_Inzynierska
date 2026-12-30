@@ -48,7 +48,7 @@ export class RegisterComponent {
     this.authService.register(payload).subscribe({
       next: () => {
         this.loading.set(false);
-        this.router.navigate(['/']);
+        this.router.navigate(['verifiaction']);
       },
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);

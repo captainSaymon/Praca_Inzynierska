@@ -3,11 +3,12 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../env/env';
-import { LoginRequest, LoginResponse, RegisterRequest, RegisterResponse } from '../../model/auth/auth.model';
+import { LoginRequest, LoginResponse, RegisterRequest, RegisterResponse, VerificationRequest, VerificationResponse } from '../../model/auth/auth.model';
 
 
 
 const ACCESS_TOKEN = 'access_token';
+const VERIFICATION_ID = 'verification_id';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -32,29 +33,39 @@ export class AuthService {
   register(paylaod: RegisterRequest): Observable<RegisterResponse> {
     return this.http.post<RegisterResponse>(`${this.authUrl}/register`, paylaod).pipe(
       tap((response) => {
-        if (response.access_token && this.isBrowser) {
-          localStorage.setItem(ACCESS_TOKEN, response.access_token);
-          this.isAuthenticated.set(true);
-        }
+        if (response.verification_id && this.isBrowser) {
+          localStorage.setItem(VERIFICATION_ID, response.verification_id);        }
       })
     );
   }
 
-  logOut(): void {
+  getVerificationId() {
+    if (!this.isBrowser)
+      return null;
+    return localStorage.getItem(VERIFICATION_ID);
+  }
+
+  clearVerificationId() {
+    if (!this.isBrowser)
+      return;
+    localStorage.removeItem(VERIFICATION_ID);
+  }
+
+  logOut() {
     if (this.isBrowser) {
       localStorage.removeItem(ACCESS_TOKEN);
     }
     this.isAuthenticated.set(false);
   }
 
-  getToken(): string | null {
+  getToken() {
     if (!this.isBrowser) {
       return null;
     }
     return localStorage.getItem(ACCESS_TOKEN);
   }
 
-  private hasStoredToken(): boolean {
+  private hasStoredToken() {
     return Boolean(this.getToken());
   }
 }

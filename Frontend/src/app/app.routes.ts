@@ -12,6 +12,11 @@ export const routes: Routes = [
   },
 
   {
+    path: 'verifiaction',
+    loadComponent: () => import('./components/verification/verification').then((m) => m.VerificationComponent),
+  },
+
+  {
     path: 'movies',
     loadComponent: () => import('./components/movies/movies').then((m) => m.MoviesComponents),
   },

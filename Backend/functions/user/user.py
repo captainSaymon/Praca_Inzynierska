@@ -8,7 +8,7 @@ from fastapi import HTTPException, Response
 from schema.user.user import UserLoginDetailsSchema, UsersUpdateDetailsSchema, UserDeleteDetailsSchema
 from functions.security.password import create_hashed_password, verification_hashed_password
 from database.model.user.users import UsersModel
-from functions.security.token import create_refresh_and_access_token
+from functions.security.token import create_refresh_and_access_token, decode_validate_jwt
 
 
 
@@ -120,7 +120,17 @@ class User:
             raise HTTPException(status_code=409, detail="Nie można usunąć użytkownika, istnieją z nim powiązane dane")
 
 
+    # REFRESH TOKEN
+    def create_refresh_token(self):
+        if not self.refresh_token:
+            raise HTTPException(status_code=401, detail="Brak tokenu")
 
+        data = decode_validate_jwt(self.refresh_token, "refresh")
+        self.id = data["id"]
+        user = self.get_user()
+
+        access_token, response = create_refresh_and_access_token(self.id, user.nickname, self.response)
+        return access_token
 
 
 

@@ -29,7 +29,6 @@ from functions.user.movie.lists.watchlist import Watchlist
 from functions.user.movie.lists.favorite import Favorite
 from functions.info.rating import count_rates
 from functions.user.verification import VerificationAccount
-from functions.SMTP.otp import send_smtp_otp
 
 from schema.user.search import SearchSchema
 from schema.movie.rating import RatingResponseDetailsSchema, RatingCreateDetailsSchema, RatingAllResponseDetailsSchema
@@ -208,9 +207,9 @@ def logout_user(response: Response):
 
 # PRZEDLUZENIE TOKENU
 @app.post("/user/refresh/token", status_code=status.HTTP_200_OK)
-def refresh_user_token(refresh_token: str | None = Cookie(default=None), db: Session = Depends(get_db)):
+def refresh_user_token(response: Response, refresh_token: str | None = Cookie(default=None), db: Session = Depends(get_db)):
     print(f"[REFRESH TOKEN]")
-    user = User(db=db, refresh_token=refresh_token)
+    user = User(db=db, refresh_token=refresh_token, response=response)
     return user.create_refresh_token()
 
 
